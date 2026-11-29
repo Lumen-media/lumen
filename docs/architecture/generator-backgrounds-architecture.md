@@ -303,11 +303,11 @@ Still planned:
 
 | Responsibility | Detail |
 |---|---|
-| Context | `webgl2`, `{ alpha: false, antialias: false, desynchronized: true, powerPreference: 'high-performance' }` |
+| Context | `webgl2`, `{ alpha: false, antialias: false, desynchronized: false, powerPreference: 'high-performance' }` |
 | Geometry | Full-screen triangle (one draw call) |
 | Programs | Compiled per engine; a `resolutionScale` change reuses the engine instead of rebuilding it |
 | Uniforms | Common block + `u_extra` packed from params, with the effect's parameter specs resolved once |
-| FBOs | Ping-pong pair for feedback passes, size snapped to 64 px steps inside 64–512 |
+| FBOs | Ping-pong pair for feedback passes, aspect-matched to the canvas, capped at 512 px, snapped to 32 px steps, cleared on creation and RGBA16F when available |
 | FPS cap | rAF accumulator against `maxFps` |
 | Adaptive quality | Measure frame time; drop `resolutionScale` one step after sustained over-budget frames |
 | Failure | No WebGL2 → static poster (palette gradient), log once, never throw in render |

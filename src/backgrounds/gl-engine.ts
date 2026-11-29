@@ -21,6 +21,7 @@ export interface GlEngineOptions {
 
 const INVALID_INDEX = 0xffffffff;
 const MAX_DPR = 2;
+const MAX_SIMULATION_STEPS = 2;
 /** Grace period before a disposed canvas loses its context for good. */
 const CONTEXT_RELEASE_DELAY_MS = 1000;
 
@@ -39,7 +40,8 @@ interface ProgramInfo {
 interface FeedbackTargets {
   textures: [WebGLTexture, WebGLTexture];
   framebuffers: [WebGLFramebuffer, WebGLFramebuffer];
-  size: number;
+  width: number;
+  height: number;
   read: 0 | 1;
   write: 0 | 1;
 }
@@ -53,6 +55,7 @@ interface FeedbackTargets {
 export class GlEngine {
   private readonly canvas: HTMLCanvasElement;
   private readonly gl: WebGL2RenderingContext;
+  private readonly feedbackInternalFormat: number;
   private readonly effect: EffectRuntime;
   private readonly uniforms: Float32Array;
   private readonly specs: readonly ParamShape[];
@@ -99,7 +102,7 @@ export class GlEngine {
     const gl = canvas.getContext('webgl2', {
       alpha: false,
       antialias: false,
-      desynchronized: true,
+      desynchronized: false,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: options.preserveDrawingBuffer ?? false,
     });
@@ -107,6 +110,7 @@ export class GlEngine {
       throw new Error('WebGL2 is not available');
     }
     this.gl = gl;
+    this.feedbackInternalFormat = gl.getExtension('EXT_color_buffer_float') ? gl.RGBA16F : gl.RGBA8;
     this.uniforms = new Float32Array(BACKGROUND_BUNDLE.layout.floatCount);
     this.specs = paramSpecs(effect);
 
@@ -132,7 +136,7 @@ export class GlEngine {
     if (this.canvas.height !== height) this.canvas.height = height;
   }
 
-  render(frame: FrameState): void {
+  render(frame: FrameState, steps = 1): void {
     if (this.lost || this.disposed || !this.main || !this.ubo || !this.vao) {
       return;
     }
@@ -140,6 +144,7 @@ export class GlEngine {
     const gl = this.gl;
     const width = this.canvas.width;
     const height = this.canvas.height;
+    const simulationSteps = Math.max(0, Math.min(MAX_SIMULATION_STEPS, Math.floor(steps)));
     if (width === 0 || height === 0) {
       return;
     }
@@ -160,30 +165,31 @@ export class GlEngine {
 
     const targets = this.ensureFeedback();
 
-    // Simulation pass: read the previous frame, write the next one.
-    gl.bindFramebuffer(gl.FRAMEBUFFER, targets.framebuffers[targets.write]);
-    gl.viewport(0, 0, targets.size, targets.size);
-    this.writeUniforms(frame, targets.size, targets.size);
-    // biome-ignore lint/correctness/useHookAtTopLevel: gl.useProgram is the WebGL API, not a React hook.
-    gl.useProgram(this.main.program);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, targets.textures[targets.read]);
-    if (this.main.sampler) gl.uniform1i(this.main.sampler, 0);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    for (let step = 0; step < simulationSteps; step++) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targets.framebuffers[targets.write]);
+      gl.viewport(0, 0, targets.width, targets.height);
+      this.writeUniforms(frame, targets.width, targets.height);
+      // biome-ignore lint/correctness/useHookAtTopLevel: gl.useProgram is the WebGL API, not a React hook.
+      gl.useProgram(this.main.program);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, targets.textures[targets.read]);
+      if (this.main.sampler) gl.uniform1i(this.main.sampler, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    // Display pass: stretch the fresh target to the surface.
+      targets.read = targets.write;
+      targets.write = targets.write === 0 ? 1 : 0;
+    }
+
+    // Display pass: draw the fresh target to the surface.
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, width, height);
     this.writeUniforms(frame, width, height);
     // biome-ignore lint/correctness/useHookAtTopLevel: gl.useProgram is the WebGL API, not a React hook.
     gl.useProgram(this.display.program);
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, targets.textures[targets.write]);
+    gl.bindTexture(gl.TEXTURE_2D, targets.textures[targets.read]);
     if (this.display.sampler) gl.uniform1i(this.display.sampler, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-    targets.read = targets.write;
-    targets.write = targets.write === 0 ? 1 : 0;
   }
 
   dispose(): void {
@@ -360,11 +366,13 @@ export class GlEngine {
   }
 
   private ensureFeedback(): FeedbackTargets {
-    // Snapped to 64px steps: resizing a window would otherwise delete and
-    // recreate both framebuffers on almost every frame of the drag.
-    const source = Math.min(this.canvas.width || 512, this.canvas.height || 512);
-    const size = Math.max(64, Math.min(512, Math.round(source / 64) * 64));
-    if (this.feedback && this.feedback.size === size) {
+    const canvasWidth = this.canvas.width || 512;
+    const canvasHeight = this.canvas.height || 512;
+    const scale = Math.min(1, 512 / Math.max(canvasWidth, canvasHeight));
+    const width = Math.max(64, Math.min(512, Math.round((canvasWidth * scale) / 32) * 32));
+    const height = Math.max(64, Math.min(512, Math.round((canvasHeight * scale) / 32) * 32));
+
+    if (this.feedback && this.feedback.width === width && this.feedback.height === height) {
       return this.feedback;
     }
     if (this.feedback) {
@@ -372,26 +380,47 @@ export class GlEngine {
     }
 
     const textures: [WebGLTexture, WebGLTexture] = [
-      this.createFeedbackTexture(size),
-      this.createFeedbackTexture(size),
+      this.createFeedbackTexture(width, height),
+      this.createFeedbackTexture(width, height),
     ];
     const framebuffers: [WebGLFramebuffer, WebGLFramebuffer] = [
       this.createFeedbackFramebuffer(textures[0]),
       this.createFeedbackFramebuffer(textures[1]),
     ];
 
-    this.feedback = { textures, framebuffers, size, read: 0, write: 1 };
-    return this.feedback;
+    const targets: FeedbackTargets = {
+      textures,
+      framebuffers,
+      width,
+      height,
+      read: 0,
+      write: 1,
+    };
+    this.clearFeedback(targets);
+    this.feedback = targets;
+    return targets;
   }
 
-  private createFeedbackTexture(size: number): WebGLTexture {
+  private clearFeedback(targets: FeedbackTargets): void {
+    const gl = this.gl;
+    const previous = gl.getParameter(gl.COLOR_CLEAR_VALUE) as Float32Array;
+    gl.clearColor(0, 0, 0, 1);
+    for (const framebuffer of targets.framebuffers) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.clearColor(previous[0], previous[1], previous[2], previous[3]);
+  }
+
+  private createFeedbackTexture(width: number, height: number): WebGLTexture {
     const gl = this.gl;
     const texture = gl.createTexture();
     if (!texture) {
       throw new Error('Could not create feedback texture');
     }
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, size, size);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, this.feedbackInternalFormat, width, height);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
