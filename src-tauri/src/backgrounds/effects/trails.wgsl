@@ -27,7 +27,7 @@ fn main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
   let blurred = acc * 0.2;
 
   let keep = mix(0.82, 0.995, trail_length);
-  var col = mix(blurred, textureSample(prev_tex, prev_sampler, uv - flow).rgb, blur) * keep;
+  var col = mix(textureSample(prev_tex, prev_sampler, uv - flow).rgb, blurred, blur) * keep;
 
   // Moving emitter so the trail field never stays black.
   let emitter = vec2<f32>(0.5 + 0.35 * sin(t * 0.7), 0.5 + 0.28 * cos(t * 0.9));

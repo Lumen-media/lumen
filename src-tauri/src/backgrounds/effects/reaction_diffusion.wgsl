@@ -43,7 +43,7 @@ fn main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
   b = clamp(b + (diffusion_b * lb + reaction - (kill + feed) * b) * rate, 0.0, 1.0);
 
   // Seeded nucleus so patterns start quickly and never die out.
-  let nucleus = smoothstep(0.06, 0.0, length(uv - vec2<f32>(0.5 + 0.2 * sin(t * 0.2), 0.5 + 0.2 * cos(t * 0.17))));
+  let nucleus = 1.0 - smoothstep(0.0, 0.06, length(uv - vec2<f32>(0.5 + 0.2 * sin(t * 0.2), 0.5 + 0.2 * cos(t * 0.17))));
   b = max(b, nucleus * 0.8);
 
   let v = smoothstep(0.1, 0.6, b);
