@@ -18,7 +18,7 @@ fn main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
   let d = length(p - center) * breathe;
 
   let falloff = exp(-d * d * mix(0.6, 5.5, vignette));
-  let halo = smoothstep(1.2, 0.0, d) * 0.35;
+  let halo = (1.0 - smoothstep(0.0, 1.2, d)) * 0.35;
 
   var col = palette(fract(0.58 + d * 0.12)) * falloff * (0.5 + P.u_intensity * 0.9);
   col = col + P.u_color_b.rgb * halo * (0.25 + pulse * 0.3);

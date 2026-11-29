@@ -28,7 +28,7 @@ fn main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
   let b = textureSample(prev_tex, prev_sampler, clamp(q - vec2<f32>(0.004 * amount, 0.0), vec2<f32>(0.0), vec2<f32>(1.0))).b;
 
   var col = vec3<f32>(r, g, b) * (0.985 - amount * 0.02);
-  let inject = smoothstep(0.01, 0.0, abs(length(uv - vec2<f32>(0.5)) - 0.18));
+  let inject = 1.0 - smoothstep(0.0, 0.01, abs(length(uv - vec2<f32>(0.5)) - 0.18));
   col = col + palette(fract(0.55 + t * 0.1)) * inject * 0.25 * (0.4 + P.u_intensity);
   col = col + vec3<f32>(0.004, 0.002, 0.006);
   return vec4<f32>(col, 1.0);

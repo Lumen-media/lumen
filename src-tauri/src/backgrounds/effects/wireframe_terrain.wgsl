@@ -17,7 +17,7 @@ fn main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
 
   var col = mix(P.u_color_b.rgb * 0.05, P.u_color_a.rgb * 0.1, uv.y);
   if (uv.y < horizon) {
-    let sky = smoothstep(horizon, 1.0, uv.y);
+    let sky = smoothstep(0.0, horizon, uv.y);
     return vec4<f32>(mix(P.u_color_b.rgb * 0.12, P.u_color_a.rgb * 0.03, sky), 1.0);
   }
 
@@ -36,6 +36,6 @@ fn main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
   terrain = terrain + palette(fract(0.5 + height * 0.3)) * ridge * 0.12 * fade;
 
   col = col + terrain;
-  col = col + palette(fract(0.7)) * smoothstep(0.02, 0.0, abs(uv.y - horizon)) * 0.4;
+  col = col + palette(fract(0.7)) * (1.0 - smoothstep(0.0, 0.02, abs(uv.y - horizon))) * 0.4;
   return vec4<f32>(col, 1.0);
 }

@@ -39,8 +39,10 @@ fn sd_star(p: vec2<f32>, r: f32) -> f32 {
   var q = vec2<f32>(abs(p.x), p.y);
   var d = 0.0;
   if (q.x * k.y - q.y * k.x > 0.0) {
-    q.x = q.x * k.y - q.y * k.x;
-    q.y = q.x * k.x + q.y * k.y;
+    let ox = q.x;
+    let oy = q.y;
+    q.x = ox * k.y - oy * k.x;
+    q.y = ox * k.x + oy * k.y;
   }
   q.x = q.x - clamp(q.x, 0.35 * r, r);
   d = length(q - vec2<f32>(0.0, 0.35 * r)) * sign(q.y - 0.35 * r);

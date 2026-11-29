@@ -26,7 +26,9 @@ fn main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
     );
     let r = (0.04 + size * 0.14) * (0.6 + hash11(fi * 6.7));
     let d = length(p - center);
-    let disc = 1.0 - smoothstep(r * (1.0 - blur * 0.5), r * (1.0 + blur * 0.6), d);
+    let lo = r * (1.0 - blur * 0.5);
+    let hi = max(r * (1.0 + blur * 0.6), lo + 0.0001);
+    let disc = 1.0 - smoothstep(lo, hi, d);
     let rim = smoothstep(r * 0.7, r, d) * disc * 0.5;
     col = col + palette(fract(0.15 + fi * 0.13)) * (disc * 0.5 + rim) * (0.35 + P.u_intensity * 0.5);
   }

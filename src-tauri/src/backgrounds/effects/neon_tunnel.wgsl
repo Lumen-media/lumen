@@ -11,10 +11,10 @@ fn main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
   let vignette = P.u_extra[0].w;
 
   let t = P.u_time * 0.8 * P.u_speed;
-  let d = max(length(p) * (0.8 + P.u_scale * 0.5), 0.0001);
+  let d = max(length(p) * (0.8 + P.u_scale * 0.5), 0.02);
   let angle = atan2(p.y, p.x);
 
-  let depth = 1.0 / d;
+  let depth = min(1.0 / d, 64.0);
   let ring = abs(fract(depth * rings * 0.18 - t * 0.7 + angle * twist * 0.05) - 0.5) * 2.0;
   let band = smoothstep(0.55, 1.0, 1.0 - ring);
 

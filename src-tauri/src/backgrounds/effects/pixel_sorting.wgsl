@@ -42,7 +42,7 @@ fn main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
   }
 
   // Inject fresh energy so the field never collapses.
-  let pulse = smoothstep(0.02, 0.0, abs(fract(uv.x * 1.7 + t * 0.15) - 0.5));
+  let pulse = 1.0 - smoothstep(0.0, 0.02, abs(fract(uv.x * 1.7 + t * 0.15) - 0.5));
   col = col * 0.985 + palette(fract(0.5 + uv.y * 0.3 + t * 0.05)) * pulse * 0.4 * (0.5 + P.u_intensity);
   col = col + P.u_color_a.rgb * 0.004;
   return vec4<f32>(col, 1.0);
