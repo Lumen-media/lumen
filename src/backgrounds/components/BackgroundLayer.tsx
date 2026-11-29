@@ -5,6 +5,11 @@ import { GlEngine } from '../gl-engine';
 import { isHexColor, normalizeParams } from '../params';
 import type { ParamValue } from '../types';
 
+const QUALITY_STEPS = [1, 0.75, 0.5] as const;
+const SIM_STEP = 1 / 60;
+const MAX_SIM_STEPS = 2;
+const QUALITY_WARMUP_FRAMES = 12;
+
 export interface BackgroundLayerProps {
   /** Effect id from the generated catalog; unknown ids render the fallback poster. */
   effectId: string;
@@ -56,6 +61,8 @@ export function BackgroundLayer({
   // The phase survives pause/resume and prop changes; only a new effect or seed
   // restarts it, so toggling visibility never jumps the animation back to t=0.
   const phaseRef = useRef(0);
+  const qualityIndexRef = useRef(0);
+  const simAccumulatorRef = useRef(SIM_STEP);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -70,7 +77,7 @@ export function BackgroundLayer({
     let engine: GlEngine;
     try {
       engine = new GlEngine(canvas, effect, {
-        resolutionScale: resolutionScaleRef.current,
+        resolutionScale: resolutionScaleRef.current * QUALITY_STEPS[qualityIndexRef.current],
         onContextLost: () => setFailed(true),
         onContextRestored: () => setFailed(false),
       });
@@ -105,12 +112,13 @@ export function BackgroundLayer({
   useEffect(() => {
     const engine = engineRef.current;
     if (!engine) return;
-    engine.setResolutionScale(resolutionScale);
+    engine.setResolutionScale(resolutionScale * QUALITY_STEPS[qualityIndexRef.current]);
     resizeRef.current?.();
   }, [resolutionScale]);
 
   useEffect(() => {
     phaseRef.current = 0;
+    simAccumulatorRef.current = SIM_STEP;
   }, [effectId, seed]);
 
   useEffect(() => {
@@ -118,9 +126,18 @@ export function BackgroundLayer({
     if (!engine || paused || !effect) return;
 
     const frameInterval = maxFps > 0 ? 1000 / maxFps : 0;
+    const targetInterval = frameInterval > 0 ? frameInterval : 1000 / 60;
     let raf = 0;
     let last = performance.now();
     let lastDraw = 0;
+    let sampledFrames = 0;
+    let slowFrames = 0;
+    let fastFrames = 0;
+
+    const applyQuality = () => {
+      engine.setResolutionScale(resolutionScaleRef.current * QUALITY_STEPS[qualityIndexRef.current]);
+      resizeRef.current?.();
+    };
 
     const loop = (now: number) => {
       if (document.hidden) {
@@ -130,18 +147,52 @@ export function BackgroundLayer({
       raf = requestAnimationFrame(loop);
       if (frameInterval > 0 && now - lastDraw < frameInterval) return;
 
+      const elapsed = now - lastDraw;
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
       lastDraw = now;
       phaseRef.current += dt * speedRef.current;
 
-      engine.render({
-        time: phaseRef.current,
-        dt,
-        speed: speedRef.current,
-        seed: seedRef.current,
-        params: paramsRef.current,
-      });
+      if (sampledFrames++ >= QUALITY_WARMUP_FRAMES) {
+        if (elapsed > targetInterval * 1.35) {
+          slowFrames++;
+          fastFrames = 0;
+        } else if (elapsed < targetInterval * 1.05) {
+          fastFrames++;
+          slowFrames = 0;
+        } else {
+          slowFrames = 0;
+          fastFrames = 0;
+        }
+
+        if (slowFrames >= 20 && qualityIndexRef.current < QUALITY_STEPS.length - 1) {
+          qualityIndexRef.current++;
+          applyQuality();
+          slowFrames = 0;
+        } else if (fastFrames >= 180 && qualityIndexRef.current > 0) {
+          qualityIndexRef.current--;
+          applyQuality();
+          fastFrames = 0;
+        }
+      }
+
+      simAccumulatorRef.current = Math.min(
+        simAccumulatorRef.current + dt,
+        SIM_STEP * MAX_SIM_STEPS
+      );
+      const steps = Math.floor(simAccumulatorRef.current / SIM_STEP);
+      simAccumulatorRef.current -= steps * SIM_STEP;
+
+      engine.render(
+        {
+          time: phaseRef.current,
+          dt,
+          speed: speedRef.current,
+          seed: seedRef.current,
+          params: paramsRef.current,
+        },
+        steps
+      );
     };
 
     const onVisibility = () => {
@@ -150,6 +201,9 @@ export function BackgroundLayer({
         raf = 0;
       } else if (raf === 0) {
         last = performance.now();
+        lastDraw = last;
+        slowFrames = 0;
+        fastFrames = 0;
         raf = requestAnimationFrame(loop);
       }
     };
