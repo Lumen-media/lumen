@@ -17,11 +17,17 @@ struct Params {
 @group(0) @binding(0) var<uniform> P: Params;
 
 fn hash11(n: f32) -> f32 {
-  return fract(sin(n * 127.1) * 43758.5453);
+  var p = fract(n * 0.1031);
+  p = p * (p + 33.33);
+  p = p * (p + p);
+  return fract(p);
 }
 
 fn hash21(p: vec2<f32>) -> f32 {
-  return fract(sin(dot(p, vec2<f32>(127.1, 311.7))) * 43758.5453);
+  var q = fract(vec3<f32>(p.x, p.y, p.x) * 0.1031);
+  let d = dot(q, vec3<f32>(q.y, q.z, q.x) + vec3<f32>(33.33));
+  q = q + vec3<f32>(d);
+  return fract((q.x + q.y) * q.z);
 }
 
 fn value_noise(p: vec2<f32>) -> f32 {
