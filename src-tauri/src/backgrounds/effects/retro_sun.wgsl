@@ -1,9 +1,19 @@
 // Retro sun: synthwave sun with stripes and horizon. Tier 0, stateless.
 
+fn smooth_ridge(n: f32) -> f32 {
+  let v = clamp(n, 0.0, 1.0);
+  return 4.0 * v * (1.0 - v);
+}
+
 fn terrain_height(x: f32, forward: f32) -> f32 {
-  let broad = value_noise(vec2<f32>(x * 1.1, forward * 0.22)) - 0.5;
-  let detail = value_noise(vec2<f32>(x * 2.7 + 5.0, forward * 0.34)) - 0.5;
-  return broad * 0.10 + detail * 0.035;
+  let center = (value_noise(vec2<f32>(x * 2.0, forward * 0.20)) - 0.5) * 0.018;
+  let warp = (value_noise(vec2<f32>(x * 0.7 + 31.0, forward * 0.10)) - 0.5) * 0.25;
+  let wx = x + warp;
+  let broad = smooth_ridge(value_noise(vec2<f32>(wx * 0.9, forward * 0.14)));
+  let detail = pow(smooth_ridge(value_noise(vec2<f32>(wx * 1.8 + 5.0, forward * 0.22))), 2.0);
+  let peaks = pow(smooth_ridge(value_noise(vec2<f32>(wx * 3.6 + 11.0, forward * 0.30))), 3.0);
+  let mountains = broad * 0.12 + detail * 0.045 + peaks * 0.015 - 0.04;
+  return mix(center, mountains, smoothstep(0.12, 0.42, abs(x)));
 }
 
 @fragment
@@ -37,7 +47,8 @@ fn main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
 
   // Perspective grid floor with a moving heightfield.
   let forward = t * scroll * 1.4;
-  let ground_y = sun_y + terrain_height(p.x, forward);
+  let height = terrain_height(p.x, forward);
+  let ground_y = sun_y + height;
   let floor_mask = smoothstep(0.0, 0.01, ground_y - p.y);
   if (floor_mask > 0.0) {
     let depth = 1.0 / max(abs(p.y - ground_y) * 3.0 + 0.05, 0.001);
@@ -45,7 +56,7 @@ fn main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
     let gz = abs(fract(depth * 0.9 + forward) - 0.5) * 2.0;
     let lines = smoothstep(0.9, 1.0, max(1.0 - gx, 1.0 - gz));
     let slope = terrain_height(p.x + 0.02, forward) - terrain_height(p.x - 0.02, forward);
-    let shade = clamp(0.5 - slope * 4.0, 0.0, 1.0);
+    let shade = clamp(0.5 - slope * 4.0 + height * 2.0, 0.0, 1.0);
     let base = mix(
       P.u_color_b.rgb * 0.015,
       P.u_color_a.rgb * 0.06,
