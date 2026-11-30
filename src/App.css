@@ -197,6 +197,11 @@
     app-region: drag;
   }
 
+  [data-no-window-drag='true'] {
+    app-region: no-drag;
+    -webkit-app-region: no-drag;
+  }
+
   * {
     @apply border-border outline-ring/50;
   }
