@@ -13,7 +13,7 @@ export interface FrameState {
 
 export interface GlEngineOptions {
   resolutionScale?: number;
-  /** Keeps the drawing buffer readable, required to capture a poster frame. */
+  /** Keeps the last frame readable; also avoids WebView compositor flicker and tearing. */
   preserveDrawingBuffer?: boolean;
   onContextLost?: () => void;
   onContextRestored?: () => void;
@@ -55,7 +55,6 @@ interface FeedbackTargets {
 export class GlEngine {
   private readonly canvas: HTMLCanvasElement;
   private readonly gl: WebGL2RenderingContext;
-  private readonly feedbackInternalFormat: number;
   private readonly effect: EffectRuntime;
   private readonly uniforms: Float32Array;
   private readonly specs: readonly ParamShape[];
@@ -104,13 +103,12 @@ export class GlEngine {
       antialias: false,
       desynchronized: false,
       powerPreference: 'high-performance',
-      preserveDrawingBuffer: options.preserveDrawingBuffer ?? false,
+      preserveDrawingBuffer: options.preserveDrawingBuffer ?? true,
     });
     if (!gl) {
       throw new Error('WebGL2 is not available');
     }
     this.gl = gl;
-    this.feedbackInternalFormat = gl.getExtension('EXT_color_buffer_float') ? gl.RGBA16F : gl.RGBA8;
     this.uniforms = new Float32Array(BACKGROUND_BUNDLE.layout.floatCount);
     this.specs = paramSpecs(effect);
 
@@ -366,8 +364,8 @@ export class GlEngine {
   }
 
   private ensureFeedback(): FeedbackTargets {
-    const canvasWidth = this.canvas.width || 512;
-    const canvasHeight = this.canvas.height || 512;
+    const canvasWidth = (this.canvas.width || 512) / Math.max(this.resolutionScale, 0.25);
+    const canvasHeight = (this.canvas.height || 512) / Math.max(this.resolutionScale, 0.25);
     const scale = Math.min(1, 512 / Math.max(canvasWidth, canvasHeight));
     const width = Math.max(64, Math.min(512, Math.round((canvasWidth * scale) / 32) * 32));
     const height = Math.max(64, Math.min(512, Math.round((canvasHeight * scale) / 32) * 32));
@@ -420,7 +418,7 @@ export class GlEngine {
       throw new Error('Could not create feedback texture');
     }
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, this.feedbackInternalFormat, width, height);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, width, height);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
