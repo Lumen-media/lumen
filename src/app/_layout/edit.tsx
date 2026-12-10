@@ -4,7 +4,7 @@ import { Pencil } from 'lucide-react';
 import { forwardRef, memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useIsomorphicLayoutEffect } from 'usehooks-ts';
 import { useShallow } from 'zustand/react/shallow';
-import { generatorOf, GeneratorPoster } from '@/backgrounds/components/GeneratorSurface';
+import { GeneratorPoster, generatorOf } from '@/backgrounds/components/GeneratorSurface';
 import { encodeBackgroundUri } from '@/backgrounds/uri';
 import { Button } from '@/components/ui/button';
 import { CardContent } from '@/components/ui/card';
@@ -181,7 +181,10 @@ function RouteComponent() {
         viewportClassName="focus-visible:ring-0 focus-visible:outline-none"
         viewportProps={{ ref: rowViewportRef }}
       >
-        <div className="relative w-full px-6 pb-4 py-1" style={{ height: `${rowVirtualizer.getTotalSize()}px` }}>
+        <div
+          className="relative w-full px-6 pb-4 py-1"
+          style={{ height: `${rowVirtualizer.getTotalSize()}px` }}
+        >
           {rowVirtualizer.getVirtualItems().map((virtualItem) => {
             const index = virtualItem.index;
             const slide = lyricData.slides[index];
@@ -354,7 +357,8 @@ const SequenceThumbnail = memo(
     const textRef = useRef<HTMLDivElement>(null);
     const fontSizeNum = Number.parseFloat(lyricData.metadata.fontSize) || 48;
 
-    const effectiveBg = slide.background || lyricData.metadata.globalBackground || profileBackground;
+    const effectiveBg =
+      slide.background || lyricData.metadata.globalBackground || profileBackground;
     const bgSrc = useBackgroundSrc(generatorOf(effectiveBg) ? undefined : effectiveBg);
 
     useIsomorphicLayoutEffect(() => {
@@ -396,7 +400,8 @@ const SequenceThumbnail = memo(
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [slide.lines, fontSizeNum]);
 
-    const textAlign = (lyricData.metadata.alignment || 'center') as React.CSSProperties['textAlign'];
+    const textAlign = (lyricData.metadata.alignment ||
+      'center') as React.CSSProperties['textAlign'];
 
     return (
       <button
