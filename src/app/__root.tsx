@@ -12,6 +12,7 @@ import { ShortcutsSheet } from '@/components/shortcuts-sheet';
 import { Toaster } from '@/components/ui/sonner';
 import { AppUpdateDialog } from '@/components/updates/update-dialog';
 import { useAppUpdateWatcher } from '@/hooks/use-app-update';
+import { useAppZoom } from '@/hooks/use-app-zoom';
 import { useModules } from '@/hooks/use-modules';
 import { useOptimizingEvents } from '@/hooks/use-optimizing-events';
 import { useProfiles } from '@/hooks/use-profiles';
@@ -54,6 +55,7 @@ function RootComponent() {
   const isAuxiliaryWindow = AUXILIARY_WINDOW_PATHS.has(window.location.pathname);
   const isSurfaceWindow = window.location.pathname === SURFACE_WINDOW_PATH;
 
+  useAppZoom();
   useSingleInstance(!isAuxiliaryWindow);
   useTheme();
   useProfiles();
