@@ -10,11 +10,11 @@ import {
   SkipForward,
 } from 'lucide-react';
 import type React from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEventListener, useIsomorphicLayoutEffect, useResizeObserver } from 'usehooks-ts';
 import { GeneratorPoster, generatorOf } from '@/backgrounds/components/GeneratorSurface';
 import type { Background as BackgroundValue } from '@/backgrounds/types';
 import { mediaSrcOf } from '@/backgrounds/uri';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useEventListener, useIsomorphicLayoutEffect, useResizeObserver } from 'usehooks-ts';
 import { Button } from '@/components/ui/button';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -76,7 +76,12 @@ interface ModuleSlideData {
 function buildModuleSlideRef(data: ModuleSlideData | null | undefined): string | null {
   if (!data) return null;
   const book = data.bookName?.trim();
-  if (book && typeof data.chapter === 'number' && Array.isArray(data.verses) && data.verses.length > 0) {
+  if (
+    book &&
+    typeof data.chapter === 'number' &&
+    Array.isArray(data.verses) &&
+    data.verses.length > 0
+  ) {
     return `${book} ${data.chapter}:${data.verses.join('-')}`;
   }
   if (data.text) {
@@ -99,7 +104,7 @@ type PresenterShortcutEvent =
   | 'presenter:exit';
 
 function emitPresenterEvent(event: PresenterShortcutEvent) {
-  emit(event).catch(() => { });
+  emit(event).catch(() => {});
 }
 
 function fileNameFromPath(path: string | null | undefined) {
@@ -261,7 +266,9 @@ function usePresenterStageState(
     });
 
     const unlistenProject = listen('module:presenter-project', () => {
-      const slideData = (useModuleStore.getState().presenterProps as { data?: ModuleSlideData } | undefined)?.data;
+      const slideData = (
+        useModuleStore.getState().presenterProps as { data?: ModuleSlideData } | undefined
+      )?.data;
       setPresenter({
         active: true,
         kind: 'module',
@@ -726,10 +733,7 @@ const ModuleSequenceThumbnail = memo(function ModuleSequenceThumbnail({
               opacity: scale > 0 ? 1 : 0,
             }}
           >
-            <div
-              className="flex items-center gap-3"
-              style={{ fontFamily: data.fontFamily, color }}
-            >
+            <div className="flex items-center gap-3" style={{ fontFamily: data.fontFamily, color }}>
               <div className="flex min-w-0 flex-col items-center leading-tight">
                 <span className="text-2xl font-bold" style={uppercaseStyle}>
                   {data.bookName} {data.chapter}
@@ -738,10 +742,7 @@ const ModuleSequenceThumbnail = memo(function ModuleSequenceThumbnail({
                   <span className="text-sm self-start opacity-60">{versionLabel}</span>
                 )}
               </div>
-              <div
-                className="h-10 w-px shrink-0 opacity-25"
-                style={{ backgroundColor: color }}
-              />
+              <div className="h-10 w-px shrink-0 opacity-25" style={{ backgroundColor: color }} />
               <span className="shrink-0 text-4xl font-bold">{verseStr}</span>
             </div>
           </div>
@@ -1022,8 +1023,8 @@ function PresenterSequence({
           viewportClassName="focus-visible:ring-0 focus-visible:outline-none"
         >
           <div className="flex gap-3 px-1 pb-3 pt-1">
-            {kind === 'lyrics' && lyricData
-              ? lyricItems.map((slide, index) => (
+            {kind === 'lyrics' && lyricData ? (
+              lyricItems.map((slide, index) => (
                 <LyricSequenceThumbnail
                   key={`${index}-${slide.lines.join('|')}`}
                   slide={slide}
@@ -1032,35 +1033,35 @@ function PresenterSequence({
                   profileBackground={profileBackground}
                   onClick={() => {
                     onSelectSlide?.(index);
-                    emit('lyric-start-slide', { startIndex: index }).catch(() => { });
-                    emit('presenter:select-slide', { kind, index }).catch(() => { });
+                    emit('lyric-start-slide', { startIndex: index }).catch(() => {});
+                    emit('presenter:select-slide', { kind, index }).catch(() => {});
                   }}
                 />
               ))
-              : kind === 'module' && moduleSlideComponents.length > 0
-                ? moduleSlideComponents.map((SlideComponent, index) => (
-                  <div
-                    key={`module-slide-${index}`}
-                    className="shrink-0 w-40 aspect-video rounded-lg overflow-hidden ring-1 ring-border/40 hover:ring-border/70"
-                  >
-                    <SlideComponent />
-                  </div>
-                ))
-                : kind === 'module' && moduleData
-                  ? (
-                    <ModuleSequenceThumbnail
-                      data={moduleData}
-                      isSelected={true}
-                      onClick={() => onSelectSlide?.(0)}
-                    />
-                  )
-                  : fallbackSlides.map((slide, index) => (
-                    <FallbackSequenceThumbnail
-                      key={slide.id}
-                      slide={slide}
-                      onClick={() => onSelectSlide?.(index)}
-                    />
-                  ))}
+            ) : kind === 'module' && moduleSlideComponents.length > 0 ? (
+              moduleSlideComponents.map((SlideComponent, index) => (
+                <div
+                  key={`module-slide-${index}`}
+                  className="shrink-0 w-40 aspect-video rounded-lg overflow-hidden ring-1 ring-border/40 hover:ring-border/70"
+                >
+                  <SlideComponent />
+                </div>
+              ))
+            ) : kind === 'module' && moduleData ? (
+              <ModuleSequenceThumbnail
+                data={moduleData}
+                isSelected={true}
+                onClick={() => onSelectSlide?.(0)}
+              />
+            ) : (
+              fallbackSlides.map((slide, index) => (
+                <FallbackSequenceThumbnail
+                  key={slide.id}
+                  slide={slide}
+                  onClick={() => onSelectSlide?.(index)}
+                />
+              ))
+            )}
           </div>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
@@ -1154,7 +1155,7 @@ export function PresenterControls({ className }: PresenterControlsProps) {
       if (nextIndex === currentIndex) return;
 
       if (presenter.kind === 'lyrics') {
-        emit('lyric-start-slide', { startIndex: nextIndex }).catch(() => { });
+        emit('lyric-start-slide', { startIndex: nextIndex }).catch(() => {});
       }
 
       if (presenter.kind === 'presentation') {
@@ -1166,7 +1167,7 @@ export function PresenterControls({ className }: PresenterControlsProps) {
         return;
       }
 
-      emit('presenter:select-slide', { kind: presenter.kind, index: nextIndex }).catch(() => { });
+      emit('presenter:select-slide', { kind: presenter.kind, index: nextIndex }).catch(() => {});
     },
     [currentIndex, presenter.kind, totalItems]
   );
@@ -1206,9 +1207,9 @@ export function PresenterControls({ className }: PresenterControlsProps) {
   const meta = getKindMeta(presenter.kind, t, moduleName);
   const presenterName =
     presenter.name === 'Presentation'
-      ? (presenter.kind === 'module'
-        ? moduleName ?? t('Presentation')
-        : presentationState.fileName ?? t('Presentation'))
+      ? presenter.kind === 'module'
+        ? (moduleName ?? t('Presentation'))
+        : (presentationState.fileName ?? t('Presentation'))
       : presenter.name;
   const displayTitle =
     presenterName ??

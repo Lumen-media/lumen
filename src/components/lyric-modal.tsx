@@ -4,7 +4,7 @@ import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useIsomorphicLayoutEffect, useResizeObserver } from 'usehooks-ts';
-import { generatorOf, GeneratorSurface } from '@/backgrounds/components/GeneratorSurface';
+import { GeneratorSurface, generatorOf } from '@/backgrounds/components/GeneratorSurface';
 import type { Background as BackgroundValue } from '@/backgrounds/types';
 import { mediaSrcOf } from '@/backgrounds/uri';
 import { useLocalFonts } from '@/hooks/use-local-fonts';
@@ -164,8 +164,9 @@ function SlidePreview({
       <button
         type="button"
         onClick={onSetBackground}
-        className={`absolute top-2 right-2 p-1 rounded transition-colors z-10 ${background ? 'bg-primary/80 hover:bg-primary/80' : 'bg-white/10 hover:bg-white/20'
-          }`}
+        className={`absolute top-2 right-2 p-1 rounded transition-colors z-10 ${
+          background ? 'bg-primary/80 hover:bg-primary/80' : 'bg-white/10 hover:bg-white/20'
+        }`}
         title={background ? 'Change slide background' : 'Set slide background'}
       >
         <ImagePlus className="size-3.5 text-white" />

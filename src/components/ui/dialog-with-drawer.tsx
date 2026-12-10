@@ -1,11 +1,6 @@
 import type { DialogRootChangeEventDetails } from '@base-ui/react/dialog';
 import type * as React from 'react';
-import {
-  forwardRef,
-  useCallback,
-  useImperativeHandle,
-  useState,
-} from 'react';
+import { forwardRef, useCallback, useImperativeHandle, useState } from 'react';
 
 import {
   Dialog,
@@ -104,7 +99,10 @@ export const DrawerDialog = forwardRef<DrawerDialogRef, DrawerDialogProps>(funct
   );
 });
 
-export function DrawerDialogTrigger({ asChild = true, ...props }: React.ComponentProps<typeof DrawerTrigger>) {
+export function DrawerDialogTrigger({
+  asChild = true,
+  ...props
+}: React.ComponentProps<typeof DrawerTrigger>) {
   const isDesktop = useMediaQuery('(min-width: 768px)');
 
   if (isDesktop) {

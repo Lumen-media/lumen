@@ -35,18 +35,20 @@ async function applyWindowConfig(config?: WindowConfig) {
       await w.setMinSize(
         new PhysicalSize(
           config.minWidth ?? config.width ?? 720,
-          config.minHeight ?? config.height ?? 405,
-        ),
+          config.minHeight ?? config.height ?? 405
+        )
       );
     }
     if (config.maximized || config.fullscreen) {
       if (!(await w.isVisible().catch(() => false))) {
         await new Promise<void>((resolve) => {
           const stop = setTimeout(resolve, 2000);
-          void w.once('tauri://focus', () => {
-            clearTimeout(stop);
-            resolve();
-          }).catch(() => clearTimeout(stop));
+          void w
+            .once('tauri://focus', () => {
+              clearTimeout(stop);
+              resolve();
+            })
+            .catch(() => clearTimeout(stop));
         });
       }
       await w.maximize();
@@ -101,9 +103,11 @@ function ModuleOverlayWindow() {
     let detachCloseListener: (() => void) | undefined;
 
     import('@tauri-apps/api/window')
-      .then(({ getCurrentWindow }) => getCurrentWindow().onCloseRequested(() => {
-        emit('module:overlay-window-closed').catch(() => { });
-      }))
+      .then(({ getCurrentWindow }) =>
+        getCurrentWindow().onCloseRequested(() => {
+          emit('module:overlay-window-closed').catch(() => {});
+        })
+      )
       .then((unlisten) => {
         detachCloseListener = unlisten;
       })
@@ -125,21 +129,29 @@ function ModuleOverlayWindow() {
     const unlisteners: (() => void)[] = [];
 
     bootPresenterModules()
-      .then(() => emit('module:overlay-ready').catch(() => { }))
+      .then(() => emit('module:overlay-ready').catch(() => {}))
       .catch(console.error);
 
     listen<{ viewId: string; props: unknown }>('module:overlay-project', (event) => {
       useModuleStore.getState().projectPanel(event.payload.viewId, event.payload.props);
       const config = (event.payload.props as { windowConfig?: WindowConfig })?.windowConfig;
       void applyWindowConfig(config);
-    }).then((fn) => unlisteners.push(fn)).catch(() => {});
+    })
+      .then((fn) => unlisteners.push(fn))
+      .catch(() => {});
 
     listen('module:overlay-clear', () => {
       useModuleStore.getState().clearPresenter();
-    }).then((fn) => unlisteners.push(fn)).catch(() => {});
+    })
+      .then((fn) => unlisteners.push(fn))
+      .catch(() => {});
 
     return () => {
-      unlisteners.forEach((fn) => { try { fn(); } catch {} });
+      unlisteners.forEach((fn) => {
+        try {
+          fn();
+        } catch {}
+      });
     };
   }, []);
 

@@ -6,8 +6,10 @@ export function useAppZoom() {
   const zoomLevel = useAppSettingsStore((s) => s.zoomLevel);
 
   useEffect(() => {
-    void getCurrentWebview().setZoom(zoomLevel / 100).catch((error) => {
-      console.error('[zoom] failed to apply zoom:', error);
-    });
+    void getCurrentWebview()
+      .setZoom(zoomLevel / 100)
+      .catch((error) => {
+        console.error('[zoom] failed to apply zoom:', error);
+      });
   }, [zoomLevel]);
 }

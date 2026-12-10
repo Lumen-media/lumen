@@ -112,7 +112,9 @@ class PresentationPreviewsCacheService {
               invalidate = true;
             }
           } else {
-            console.log(`${tag} MISS changed size=${meta.fileSize}/${src.size} mtime=${meta.mtimeMs}/${mtimeMs}`);
+            console.log(
+              `${tag} MISS changed size=${meta.fileSize}/${src.size} mtime=${meta.mtimeMs}/${mtimeMs}`
+            );
             invalidate = true;
           }
         } catch {
@@ -182,7 +184,10 @@ class PresentationPreviewsCacheService {
       slideCount,
     };
     await writeFile(await join(dir, 'meta.json'), new TextEncoder().encode(JSON.stringify(meta)));
-    this.session.set(filePath, { slideCount, thumbnails: this.blobUrlsForAll(filePath, slideCount) });
+    this.session.set(filePath, {
+      slideCount,
+      thumbnails: this.blobUrlsForAll(filePath, slideCount),
+    });
   }
 
   /**
@@ -247,9 +252,11 @@ class PresentationPreviewsCacheService {
 export const presentationPreviewsCache = new PresentationPreviewsCacheService();
 
 function sha256Hex(input: string): Promise<string> {
-  return crypto.subtle
-    .digest('SHA-256', new TextEncoder().encode(input))
-    .then((digest) => Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join(''));
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(input)).then((digest) =>
+    Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('')
+  );
 }
 
 function dataUrlToBytes(dataUrl: string): Uint8Array<ArrayBuffer> {

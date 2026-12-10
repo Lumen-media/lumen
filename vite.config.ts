@@ -1,4 +1,4 @@
-import path from "node:path";
+import path from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react-swc';
@@ -17,7 +17,7 @@ export default defineConfig({
     tailwindcss(),
     react(),
     tanstackRouter({
-      routesDirectory: "./src/app",
+      routesDirectory: './src/app',
     }),
     lumenHostModules(),
     esmExternalRequirePlugin({
@@ -38,7 +38,7 @@ export default defineConfig({
 
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      '@': path.resolve(__dirname, './src'),
     },
   },
 
@@ -48,13 +48,13 @@ export default defineConfig({
     host: host || false,
     hmr: host
       ? {
-          protocol: "ws",
+          protocol: 'ws',
           host,
           port: 1421,
         }
       : undefined,
     watch: {
-      ignored: ["**/src-tauri/**"],
+      ignored: ['**/src-tauri/**'],
     },
   },
 });

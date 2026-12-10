@@ -23,9 +23,7 @@ function SpikeBackgrounds() {
 function SpikeHarness() {
   const effects = BACKGROUND_BUNDLE.effects;
   const [effectId, setEffectId] = useState<string>(effects[0].id);
-  const [params, setParams] = useState<Record<string, ParamValue>>(() =>
-    defaultParams(effects[0])
-  );
+  const [params, setParams] = useState<Record<string, ParamValue>>(() => defaultParams(effects[0]));
   const [seed, setSeed] = useState(42);
   const [speed, setSpeed] = useState(1);
   const [fps, setFps] = useState(0);

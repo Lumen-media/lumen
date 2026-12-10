@@ -1,6 +1,6 @@
-import { listen } from "@tauri-apps/api/event";
-import { useEffect } from "react";
-import { toast } from "sonner";
+import { listen } from '@tauri-apps/api/event';
+import { useEffect } from 'react';
+import { toast } from 'sonner';
 
 interface SingleInstanceEvent {
   payload: string[];
@@ -15,9 +15,7 @@ const MEDIA_EXTENSIONS =
  */
 function forwardedFiles(payload: string[] | undefined): string[] {
   if (!payload || payload.length === 0) return [];
-  return payload
-    .slice(1)
-    .filter((arg) => !arg.startsWith('-') && MEDIA_EXTENSIONS.test(arg));
+  return payload.slice(1).filter((arg) => !arg.startsWith('-') && MEDIA_EXTENSIONS.test(arg));
 }
 
 export function useSingleInstance(enabled = true) {
@@ -28,16 +26,16 @@ export function useSingleInstance(enabled = true) {
 
     const setupListener = async () => {
       try {
-        unlisten = await listen("single-instance", (event: SingleInstanceEvent) => {
+        unlisten = await listen('single-instance', (event: SingleInstanceEvent) => {
           const filePaths = forwardedFiles(event.payload);
           if (filePaths.length === 0) return;
 
           toast.info(`Files passed from another instance: ${filePaths.length} file(s)`, {
-            description: "The app is already running. Use the upload button to add these files.",
+            description: 'The app is already running. Use the upload button to add these files.',
           });
         });
       } catch (error) {
-        console.error("Failed to set up single instance listener:", error);
+        console.error('Failed to set up single instance listener:', error);
       }
     };
 

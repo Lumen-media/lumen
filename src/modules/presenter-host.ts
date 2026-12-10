@@ -10,7 +10,10 @@ import { getBackgroundPickerOpener } from './apis/ui';
 import type { BusAPI, Disposable, LumenHost, ModuleManifest } from './types';
 
 const noop = () => {};
-const stub = <T>(v: T) => () => v;
+const stub =
+  <T>(v: T) =>
+  () =>
+    v;
 const noopDisposable: Disposable = { dispose: noop };
 
 type Handler = (payload: unknown) => void;
@@ -23,14 +26,18 @@ function createPresenterEvents(): BusAPI {
       const handlers = subscribers.get(topic);
       if (!handlers) return;
       for (const handler of handlers) {
-        try { handler(payload as unknown); } catch {}
+        try {
+          handler(payload as unknown);
+        } catch {}
       }
     },
     on<T = unknown>(topic: string, handler: (payload: T) => void): Disposable {
       if (!subscribers.has(topic)) subscribers.set(topic, new Set());
       subscribers.get(topic)!.add(handler as Handler);
       return {
-        dispose() { subscribers.get(topic)?.delete(handler as Handler); },
+        dispose() {
+          subscribers.get(topic)?.delete(handler as Handler);
+        },
       };
     },
   };
@@ -49,7 +56,7 @@ function createPresenterEvents(): BusAPI {
 
 export async function createPresenterHost(
   manifest: ModuleManifest,
-  window: 'presenter' | 'surface' = 'presenter',
+  window: 'presenter' | 'surface' = 'presenter'
 ): Promise<LumenHost> {
   const id = manifest.id;
 
@@ -99,7 +106,11 @@ export async function createPresenterHost(
     queue: {
       items: stub([]),
       currentIndex: stub(-1),
-      add: noop, remove: noop, reorder: noop, shuffle: noop, markPlayed: noop,
+      add: noop,
+      remove: noop,
+      reorder: noop,
+      shuffle: noop,
+      markPlayed: noop,
       state: stub({ items: [], currentIndex: null }),
       onChange: () => noopDisposable,
       next: noop,
@@ -124,9 +135,12 @@ export async function createPresenterHost(
     player: {
       current: stub(null),
       state: stub('idle' as const),
-      play: noop, pause: noop, seek: noop,
+      play: noop,
+      pause: noop,
+      seek: noop,
       volume: stub(1),
-      next: noop, prev: noop,
+      next: noop,
+      prev: noop,
     },
     presentation: {
       state: stub('idle' as const),
@@ -157,7 +171,7 @@ export async function createPresenterHost(
       isWindowOpen: stub(false),
     },
     surface: {
-      state: stub(window === 'surface' ? 'live' as const : 'idle' as const),
+      state: stub(window === 'surface' ? ('live' as const) : ('idle' as const)),
       onStateChange: () => noopDisposable,
       openWindow: async () => {},
       clear: noop,

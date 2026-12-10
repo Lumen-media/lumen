@@ -249,7 +249,7 @@ function QueueTab({
       .then(() => {
         useQueueStore.getState().loadFromDb();
       })
-      .catch(() => { });
+      .catch(() => {});
   }
 
   function openAddTrigger(triggerId: string) {
@@ -286,7 +286,7 @@ function QueueTab({
 
   function removeTriggerInstance(entryId: string) {
     setEntries(entries.filter((e) => e.id !== entryId));
-    queueDbService.removeTriggerEntry(entryId).catch(() => { });
+    queueDbService.removeTriggerEntry(entryId).catch(() => {});
   }
 
   const dialogSpec = triggerDialog
@@ -404,12 +404,12 @@ function QueueTab({
                                             entries.map((e) =>
                                               e.id === entry.id && e.kind === 'trigger'
                                                 ? {
-                                                  ...e,
-                                                  inst: {
-                                                    ...e.inst,
-                                                    showLabel: !e.inst.showLabel,
-                                                  },
-                                                }
+                                                    ...e,
+                                                    inst: {
+                                                      ...e.inst,
+                                                      showLabel: !e.inst.showLabel,
+                                                    },
+                                                  }
                                                 : e
                                             )
                                           )
@@ -426,8 +426,8 @@ function QueueTab({
                                       | undefined;
                                     const title =
                                       cfg?.bookName != null &&
-                                        cfg?.chapter != null &&
-                                        cfg?.verse != null
+                                      cfg?.chapter != null &&
+                                      cfg?.verse != null
                                         ? `${cfg.bookName} ${cfg.chapter}:${cfg.verse}`
                                         : entry.inst.triggerId;
                                     const tag =
@@ -477,8 +477,8 @@ function QueueTab({
                                     | undefined;
                                   const title =
                                     cfg?.bookName != null &&
-                                      cfg?.chapter != null &&
-                                      cfg?.verse != null
+                                    cfg?.chapter != null &&
+                                    cfg?.verse != null
                                       ? `${cfg.bookName} ${cfg.chapter}:${cfg.verse}`
                                       : entry.inst.triggerId;
                                   const tag =
@@ -503,7 +503,7 @@ function QueueTab({
                                       item={fallbackItem}
                                       isCurrent={false}
                                       index={itemPositions.get(entry.id) ?? 0}
-                                      onPlay={() => { }}
+                                      onPlay={() => {}}
                                       onContextMenu={() => setContextTargetItem(fallbackItem)}
                                       formatDuration={() => ''}
                                     />
@@ -551,7 +551,7 @@ function QueueTab({
                               : e
                           )
                         );
-                        queueDbService.toggleTriggerPlayed(actionEntryId).catch(() => { });
+                        queueDbService.toggleTriggerPlayed(actionEntryId).catch(() => {});
                       } else {
                         onTogglePlayed(contextTargetItem.id);
                       }
@@ -731,7 +731,7 @@ function useEditorState(editorRef: RefObject<TextEditorRef | null>) {
   const subscribe = useCallback(
     (callback: () => void) => {
       const editor = editorRef.current?.editor;
-      if (!editor) return () => { };
+      if (!editor) return () => {};
       editor.on('transaction', callback);
       editor.on('selectionUpdate', callback);
       return () => {

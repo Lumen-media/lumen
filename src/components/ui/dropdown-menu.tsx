@@ -80,8 +80,8 @@ function DropdownMenuItem({
   title,
   ...props
 }: MenuPrimitive.Item.Props & {
-  inset?: boolean
-  variant?: 'default' | 'destructive'
+  inset?: boolean;
+  variant?: 'default' | 'destructive';
 }) {
   const item = (
     <MenuPrimitive.Item
@@ -94,7 +94,7 @@ function DropdownMenuItem({
       )}
       {...props}
     />
-  )
+  );
 
   if (title) {
     return (
@@ -104,10 +104,10 @@ function DropdownMenuItem({
           <TooltipContent>{title}</TooltipContent>
         </Tooltip>
       </TooltipProvider>
-    )
+    );
   }
 
-  return item
+  return item;
 }
 
 function DropdownMenuSub({ ...props }: MenuPrimitive.SubmenuRoot.Props) {

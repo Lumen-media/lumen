@@ -51,7 +51,9 @@ function ModuleRow({ record }: { record: ModuleRecord }) {
             <span className="text-xs text-muted-foreground">{formatVersion(manifest.version)}</span>
             <StatusBadge status={status} />
             {source === 'dev' && (
-              <Badge variant="secondary" className="text-xs">dev</Badge>
+              <Badge variant="secondary" className="text-xs">
+                dev
+              </Badge>
             )}
           </div>
           <p className="text-xs text-muted-foreground mt-0.5 truncate">{manifest.id}</p>

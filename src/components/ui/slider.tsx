@@ -28,7 +28,10 @@ function Slider({
   );
 
   const id = React.useId();
-  const thumbKeys = React.useMemo(() => Array.from({ length: _values.length }, (_, i) => `${id}-${i}`), [_values.length, id]);
+  const thumbKeys = React.useMemo(
+    () => Array.from({ length: _values.length }, (_, i) => `${id}-${i}`),
+    [_values.length, id]
+  );
 
   return (
     <SliderPrimitive.Root

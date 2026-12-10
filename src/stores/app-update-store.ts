@@ -52,7 +52,9 @@ export const useAppUpdateStore = create<AppUpdateState>((set) => ({
   markReleaseNotesShown: (version: string) => {
     try {
       localStorage.setItem(SHOWN_RELEASE_NOTES_KEY, version);
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
     set({ showReleaseNotes: false, releaseNotesVersion: null });
   },
 
@@ -62,6 +64,8 @@ export const useAppUpdateStore = create<AppUpdateState>((set) => ({
       if (shown !== currentVersion) {
         set({ showReleaseNotes: true, releaseNotesVersion: currentVersion, dialogOpen: true });
       }
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   },
 }));

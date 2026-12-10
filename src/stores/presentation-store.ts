@@ -137,7 +137,11 @@ export const usePresentationStore = create<PresentationStore>((set, get) => {
         slides: [],
       });
 
-      emitToMedia('presentation:load', { filePath, fileName, initialSlide: options?.initialSlide ?? 0 });
+      emitToMedia('presentation:load', {
+        filePath,
+        fileName,
+        initialSlide: options?.initialSlide ?? 0,
+      });
     },
 
     setSlide: (index: number) => {

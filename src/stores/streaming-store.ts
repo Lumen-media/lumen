@@ -96,32 +96,38 @@ export const useStreamingStore = create<StreamingStore>((set, get) => ({
       });
     });
 
-    unlistenMobileStarted = await listen<MobileStreamState>('mobile_stream_started', ({ payload }) => {
-      const nextPayload: MobileStreamState = {
-        device_id: payload.device_id,
-        device_name: (payload.device_name as string) || payload.device_id,
-        has_video: Boolean(payload.has_video),
-        has_audio: Boolean(payload.has_audio),
-        video_orientation: payload.video_orientation ?? null,
-      };
-      set((state) => ({
-        mobileStreams: {
-          ...state.mobileStreams,
-          [nextPayload.device_id]: nextPayload,
-        },
-      }));
-    });
+    unlistenMobileStarted = await listen<MobileStreamState>(
+      'mobile_stream_started',
+      ({ payload }) => {
+        const nextPayload: MobileStreamState = {
+          device_id: payload.device_id,
+          device_name: (payload.device_name as string) || payload.device_id,
+          has_video: Boolean(payload.has_video),
+          has_audio: Boolean(payload.has_audio),
+          video_orientation: payload.video_orientation ?? null,
+        };
+        set((state) => ({
+          mobileStreams: {
+            ...state.mobileStreams,
+            [nextPayload.device_id]: nextPayload,
+          },
+        }));
+      }
+    );
 
-    unlistenMobileEnded = await listen<{ device_id: string }>('mobile_stream_ended', ({ payload }) => {
-      set((state) => {
-        if (!state.mobileStreams[payload.device_id]) {
-          return state;
-        }
-        const next = { ...state.mobileStreams };
-        delete next[payload.device_id];
-        return { mobileStreams: next };
-      });
-    });
+    unlistenMobileEnded = await listen<{ device_id: string }>(
+      'mobile_stream_ended',
+      ({ payload }) => {
+        set((state) => {
+          if (!state.mobileStreams[payload.device_id]) {
+            return state;
+          }
+          const next = { ...state.mobileStreams };
+          delete next[payload.device_id];
+          return { mobileStreams: next };
+        });
+      }
+    );
 
     unlistenMobileOrientationChanged = await listen<{
       device_id: string;

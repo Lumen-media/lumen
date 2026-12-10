@@ -3,7 +3,7 @@ import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useIsomorphicLayoutEffect, useResizeObserver } from 'usehooks-ts';
-import { generatorOf, GeneratorSurface } from '@/backgrounds/components/GeneratorSurface';
+import { GeneratorSurface, generatorOf } from '@/backgrounds/components/GeneratorSurface';
 import { encodeBackgroundUri } from '@/backgrounds/uri';
 import { useLocalFonts } from '@/hooks/use-local-fonts';
 import { useTranslation } from '@/lib/i18n';
@@ -29,13 +29,7 @@ import { Dialog, DialogClose, DialogContent } from './ui/dialog';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { ScrollArea } from './ui/scroll-area';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from './ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Separator } from './ui/separator';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
 
@@ -268,7 +262,10 @@ export const NoticesDialog = () => {
   const fontOptions = fonts.map((f) => ({ label: f, value: f }));
 
   const persist = useCallback(
-    () => lyricService.saveNotices(buildLyricData({ font, fontSize, alignment, markdown, globalBackground, animation })),
+    () =>
+      lyricService.saveNotices(
+        buildLyricData({ font, fontSize, alignment, markdown, globalBackground, animation })
+      ),
     [font, fontSize, alignment, markdown, globalBackground, animation]
   );
 

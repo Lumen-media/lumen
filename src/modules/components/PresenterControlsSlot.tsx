@@ -16,7 +16,12 @@ type SlotPanel = {
   spec: PanelSpec;
 };
 
-export function PresenterControlsSlot({ kind, active, slideIndex, totalSlides }: PresenterControlsSlotProps) {
+export function PresenterControlsSlot({
+  kind,
+  active,
+  slideIndex,
+  totalSlides,
+}: PresenterControlsSlotProps) {
   const panelMap = useModuleStore((s) => s.panels);
   const panels = useMemo(() => {
     const result: SlotPanel[] = [];
@@ -39,12 +44,18 @@ export function PresenterControlsSlot({ kind, active, slideIndex, totalSlides }:
       {panels.map(({ moduleId, spec }, index) => {
         if (spec.when && !spec.when()) return null;
 
-        const Component = spec.component as unknown as React.ComponentType<PresenterControlsSlotProps>;
+        const Component =
+          spec.component as unknown as React.ComponentType<PresenterControlsSlotProps>;
         const panelKey = `${moduleId}:${spec.id}:${index}`;
 
         return (
           <ModuleErrorBoundary key={panelKey} moduleId={moduleId} panelId={spec.id}>
-            <Component kind={kind} active={active} slideIndex={slideIndex} totalSlides={totalSlides} />
+            <Component
+              kind={kind}
+              active={active}
+              slideIndex={slideIndex}
+              totalSlides={totalSlides}
+            />
           </ModuleErrorBoundary>
         );
       })}

@@ -449,9 +449,15 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
       (event) => {
         const { id } = event.payload;
         if (typeof id === 'number') {
-          void useQueueStore.getState().removeFromQueue(id).catch(() => {});
+          void useQueueStore
+            .getState()
+            .removeFromQueue(id)
+            .catch(() => {});
         } else {
-          void useQueueEntriesStore.getState().removeTrigger(id).catch(() => {});
+          void useQueueEntriesStore
+            .getState()
+            .removeTrigger(id)
+            .catch(() => {});
         }
       }
     );
@@ -476,17 +482,26 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
             void get().loadFile(item.file.path);
           }
         } else {
-          void useQueueEntriesStore.getState().fireTrigger(id).catch(() => {});
+          void useQueueEntriesStore
+            .getState()
+            .fireTrigger(id)
+            .catch(() => {});
         }
       }
     );
 
     const unlistenRemoteQueueShuffle = listen('remote-queue-shuffle', () => {
-      void useQueueStore.getState().shuffleQueue().catch(() => {});
+      void useQueueStore
+        .getState()
+        .shuffleQueue()
+        .catch(() => {});
     });
 
     const unlistenRemoteQueueClear = listen('remote-queue-clear', () => {
-      void useQueueEntriesStore.getState().clearAll().catch(() => {});
+      void useQueueEntriesStore
+        .getState()
+        .clearAll()
+        .catch(() => {});
     });
 
     const tickTimer = setInterval(() => {

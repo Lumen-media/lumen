@@ -29,7 +29,12 @@ export function DialogSlot() {
   const Component = spec?.component;
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) closeDialog(); }}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) closeDialog();
+      }}
+    >
       <DialogContent
         showCloseButton={false}
         className="p-0 overflow-hidden"

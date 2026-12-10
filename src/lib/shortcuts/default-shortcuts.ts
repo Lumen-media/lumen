@@ -41,12 +41,17 @@ function stopPresentation(): void {
   usePresentationStore.getState().clearPresentation();
 }
 
-function emitPresenterEvent(event: 'presenter:wallpaper-toggle' | 'presenter:lyrics-toggle' | 'presenter:blackout-toggle'): void {
+function emitPresenterEvent(
+  event: 'presenter:wallpaper-toggle' | 'presenter:lyrics-toggle' | 'presenter:blackout-toggle'
+): void {
   emit(event).catch(() => {});
 }
 
 function openChat(): void {
-  useChatStore.getState().init().catch((err) => console.error('[chat] init failed:', err));
+  useChatStore
+    .getState()
+    .init()
+    .catch((err) => console.error('[chat] init failed:', err));
   useAsideStore.getState().setActiveTab('chat');
   useChatStore.getState().markRead();
   window.dispatchEvent(new CustomEvent('lumen:chat-focus'));
@@ -71,12 +76,47 @@ export const SHORTCUTS: ShortcutDefinition[] = [
     action: () => void openPresentationFile(),
   },
   // Edit (disabled stubs — native clipboard/undo keeps working in inputs/editors)
-  { id: 'edit.undo', keys: ['Mod+Z'], name: 'Undo', group: 'Edit', scope: 'global', enabled: false },
-  { id: 'edit.redo', keys: ['Mod+Shift+Z'], name: 'Redo', group: 'Edit', scope: 'global', enabled: false },
+  {
+    id: 'edit.undo',
+    keys: ['Mod+Z'],
+    name: 'Undo',
+    group: 'Edit',
+    scope: 'global',
+    enabled: false,
+  },
+  {
+    id: 'edit.redo',
+    keys: ['Mod+Shift+Z'],
+    name: 'Redo',
+    group: 'Edit',
+    scope: 'global',
+    enabled: false,
+  },
   { id: 'edit.cut', keys: ['Mod+X'], name: 'Cut', group: 'Edit', scope: 'global', enabled: false },
-  { id: 'edit.copy', keys: ['Mod+C'], name: 'Copy', group: 'Edit', scope: 'global', enabled: false },
-  { id: 'edit.paste', keys: ['Mod+V'], name: 'Paste', group: 'Edit', scope: 'global', enabled: false },
-  { id: 'edit.select-all', keys: ['Mod+A'], name: 'Select All', group: 'Edit', scope: 'global', enabled: false },
+  {
+    id: 'edit.copy',
+    keys: ['Mod+C'],
+    name: 'Copy',
+    group: 'Edit',
+    scope: 'global',
+    enabled: false,
+  },
+  {
+    id: 'edit.paste',
+    keys: ['Mod+V'],
+    name: 'Paste',
+    group: 'Edit',
+    scope: 'global',
+    enabled: false,
+  },
+  {
+    id: 'edit.select-all',
+    keys: ['Mod+A'],
+    name: 'Select All',
+    group: 'Edit',
+    scope: 'global',
+    enabled: false,
+  },
   // Presentation
   {
     id: 'presentation.start',
@@ -161,7 +201,13 @@ export const SHORTCUTS: ShortcutDefinition[] = [
   // Live (unbound — listed for the future shortcuts dialog)
   { id: 'live.start-streaming', keys: [], name: 'Start Streaming', group: 'Live', scope: 'global' },
   { id: 'live.stop-streaming', keys: [], name: 'Stop Streaming', group: 'Live', scope: 'global' },
-  { id: 'live.configure-stream', keys: [], name: 'Configure Stream...', group: 'Live', scope: 'global' },
+  {
+    id: 'live.configure-stream',
+    keys: [],
+    name: 'Configure Stream...',
+    group: 'Live',
+    scope: 'global',
+  },
   // Help
   {
     id: 'help.shortcuts',

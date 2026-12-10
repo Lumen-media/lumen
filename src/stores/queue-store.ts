@@ -302,9 +302,7 @@ export function broadcastQueueSync(delay = QUEUE_SYNC_DEBOUNCE_MS): void {
     queueSyncTimeout = null;
     const currentPath = currentPathProvider();
     const items = buildQueueSyncItems(currentPath);
-    const currentIndex = currentPath
-      ? items.findIndex((item) => item.is_playing)
-      : -1;
+    const currentIndex = currentPath ? items.findIndex((item) => item.is_playing) : -1;
     void remoteSyncService
       .broadcastRaw({ event: 'queue_sync', items, current_index: currentIndex }, 'player')
       .catch(() => {});

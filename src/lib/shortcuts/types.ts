@@ -6,7 +6,12 @@ declare module '@tanstack/hotkeys' {
   }
 }
 
-export type ShortcutScope = 'global' | 'editor' | 'media-window' | 'overlay-window' | 'markdown-presentation';
+export type ShortcutScope =
+  | 'global'
+  | 'editor'
+  | 'media-window'
+  | 'overlay-window'
+  | 'markdown-presentation';
 
 export interface ShortcutGate {
   presenter: boolean;

@@ -146,9 +146,9 @@ class FileManagementServiceImpl implements FileManagementService {
     folder: string = ''
   ): Promise<FileInfo[]> {
     const results = await mediaDbService.uploadFiles(mediaType, filePaths, folder);
-    const uploadedFiles = results.filter((r): r is { file: FileInfo } & typeof r => r.file !== null).map(
-      (r) => r.file
-    );
+    const uploadedFiles = results
+      .filter((r): r is { file: FileInfo } & typeof r => r.file !== null)
+      .map((r) => r.file);
     const errors = results
       .filter((r) => r.error !== null)
       .map((r) => ({ path: r.sourcePath, error: r.error as string }));

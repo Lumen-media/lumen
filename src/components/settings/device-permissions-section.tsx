@@ -1,6 +1,16 @@
 'use client';
 
-import { BookOpen, ImagePlus, Loader2, MessageCircle, MonitorPlay, Music, Presentation, Smartphone, Trash2 } from 'lucide-react';
+import {
+  BookOpen,
+  ImagePlus,
+  Loader2,
+  MessageCircle,
+  MonitorPlay,
+  Music,
+  Presentation,
+  Smartphone,
+  Trash2,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
@@ -17,14 +27,14 @@ const PERMISSION_FEATURES: Array<{
   label: string;
   icon: ReactNode;
 }> = [
-    { id: 'player', label: 'Player', icon: <Music className="size-3.5" /> },
-    { id: 'lyrics', label: 'Lyrics', icon: <Music className="size-3.5" /> },
-    { id: 'bible', label: 'Bible', icon: <BookOpen className="size-3.5" /> },
-    { id: 'media', label: 'Media', icon: <ImagePlus className="size-3.5" /> },
-    { id: 'streaming', label: 'Streaming', icon: <MonitorPlay className="size-3.5" /> },
-    { id: 'chat', label: 'Chat', icon: <MessageCircle className="size-3.5" /> },
-    { id: 'presentation', label: 'Presentation', icon: <Presentation className="size-3.5" /> },
-  ];
+  { id: 'player', label: 'Player', icon: <Music className="size-3.5" /> },
+  { id: 'lyrics', label: 'Lyrics', icon: <Music className="size-3.5" /> },
+  { id: 'bible', label: 'Bible', icon: <BookOpen className="size-3.5" /> },
+  { id: 'media', label: 'Media', icon: <ImagePlus className="size-3.5" /> },
+  { id: 'streaming', label: 'Streaming', icon: <MonitorPlay className="size-3.5" /> },
+  { id: 'chat', label: 'Chat', icon: <MessageCircle className="size-3.5" /> },
+  { id: 'presentation', label: 'Presentation', icon: <Presentation className="size-3.5" /> },
+];
 
 export function DevicePermissionsSection() {
   const { t } = useTranslation();
@@ -62,42 +72,50 @@ export function DevicePermissionsSection() {
 
     loadDevices();
 
-    devicesService.onDeviceRegistered((device) => {
-      setDevices((current) => {
-        const withoutCurrent = current.filter((entry) => entry.device_id !== device.device_id);
-        return [...withoutCurrent, device].sort((left, right) =>
-          left.device_name.localeCompare(right.device_name)
-        );
+    devicesService
+      .onDeviceRegistered((device) => {
+        setDevices((current) => {
+          const withoutCurrent = current.filter((entry) => entry.device_id !== device.device_id);
+          return [...withoutCurrent, device].sort((left, right) =>
+            left.device_name.localeCompare(right.device_name)
+          );
+        });
+      })
+      .then((unlisten) => {
+        unlistenRegistered = unlisten;
       });
-    }).then((unlisten) => {
-      unlistenRegistered = unlisten;
-    });
 
-    devicesService.onDeviceUpdated((device) => {
-      setDevices((current) =>
-        current
-          .map((entry) => (entry.device_id === device.device_id ? device : entry))
-          .sort((left, right) => left.device_name.localeCompare(right.device_name))
-      );
-    }).then((unlisten) => {
-      unlistenUpdated = unlisten;
-    });
+    devicesService
+      .onDeviceUpdated((device) => {
+        setDevices((current) =>
+          current
+            .map((entry) => (entry.device_id === device.device_id ? device : entry))
+            .sort((left, right) => left.device_name.localeCompare(right.device_name))
+        );
+      })
+      .then((unlisten) => {
+        unlistenUpdated = unlisten;
+      });
 
-    devicesService.onDeviceDeactivated((device) => {
-      setDevices((current) =>
-        current
-          .map((entry) => (entry.device_id === device.device_id ? device : entry))
-          .sort((left, right) => left.device_name.localeCompare(right.device_name))
-      );
-    }).then((unlisten) => {
-      unlistenDeactivated = unlisten;
-    });
+    devicesService
+      .onDeviceDeactivated((device) => {
+        setDevices((current) =>
+          current
+            .map((entry) => (entry.device_id === device.device_id ? device : entry))
+            .sort((left, right) => left.device_name.localeCompare(right.device_name))
+        );
+      })
+      .then((unlisten) => {
+        unlistenDeactivated = unlisten;
+      });
 
-    devicesService.onDeviceRemoved((deviceId) => {
-      setDevices((current) => current.filter((entry) => entry.device_id !== deviceId));
-    }).then((unlisten) => {
-      unlistenRemoved = unlisten;
-    });
+    devicesService
+      .onDeviceRemoved((deviceId) => {
+        setDevices((current) => current.filter((entry) => entry.device_id !== deviceId));
+      })
+      .then((unlisten) => {
+        unlistenRemoved = unlisten;
+      });
 
     return () => {
       mounted = false;
@@ -141,9 +159,7 @@ export function DevicePermissionsSection() {
     setError(null);
     setDevices((current) =>
       current.map((entry) =>
-        entry.device_id === device.device_id
-          ? { ...entry, permissions: nextPermissions }
-          : entry
+        entry.device_id === device.device_id ? { ...entry, permissions: nextPermissions } : entry
       )
     );
 
@@ -197,7 +213,9 @@ export function DevicePermissionsSection() {
             <div>
               <p className="text-sm font-medium">{t('No external devices registered yet')}</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                {t('Generate a QR code in General Access and scan it from the mobile app to pair the first device.')}
+                {t(
+                  'Generate a QR code in General Access and scan it from the mobile app to pair the first device.'
+                )}
               </p>
             </div>
           </div>

@@ -44,7 +44,9 @@ interface ProfileState {
   createProfile: (name: string) => Promise<void>;
   updateProfile: (
     id: string,
-    patch: Partial<Pick<Profile, 'name' | 'language' | 'colorMode' | 'accentId' | 'defaultBackground'>>
+    patch: Partial<
+      Pick<Profile, 'name' | 'language' | 'colorMode' | 'accentId' | 'defaultBackground'>
+    >
   ) => Promise<void>;
   removeProfile: (id: string) => Promise<void>;
   resetProfile: (id: string) => Promise<void>;
@@ -79,13 +81,16 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       (event) => {
         const next = event.payload;
         const current = get();
-        if (JSON.stringify([current.activeProfileId, current.profiles]) === JSON.stringify([next.activeProfileId, next.profiles])) {
+        if (
+          JSON.stringify([current.activeProfileId, current.profiles]) ===
+          JSON.stringify([next.activeProfileId, next.profiles])
+        ) {
           return;
         }
         set({ profiles: next.profiles, activeProfileId: next.activeProfileId });
         const activeProfile = next.profiles.find((p) => p.id === next.activeProfileId);
         if (activeProfile) applyProfile(activeProfile, next.locale);
-      },
+      }
     ).catch(() => {});
   },
 
@@ -126,7 +131,6 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     if (get().activeProfileId === id) applyProfile(updatedProfile);
     broadcastProfileState(get());
   },
-
 
   removeProfile: async (id) => {
     const { profiles, activeProfileId } = get();

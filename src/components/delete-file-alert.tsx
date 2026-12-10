@@ -72,9 +72,12 @@ export function DeleteFileAlert({ onDelete }: DeleteFileAlertProps) {
         </AlertDialogTitle>
         <AlertDialogDescription className="break-words [overflow-wrap:anywhere]">
           {isLocalDownload
-            ? t('Are you sure you want to delete the downloaded file for "{{name}}"? This action cannot be undone.', {
-                name: displayName,
-              })
+            ? t(
+                'Are you sure you want to delete the downloaded file for "{{name}}"? This action cannot be undone.',
+                {
+                  name: displayName,
+                }
+              )
             : isUrlMedia
               ? t(
                   'Remove "{{name}}" from the library? The YouTube video itself will not be deleted.',

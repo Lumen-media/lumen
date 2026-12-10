@@ -2,7 +2,14 @@ import type { CommandSpec, PrefixSpec } from '@/modules/types';
 import { mediaDbService, type SearchHit } from './media-db-service';
 import type { MediaType } from './types';
 
-export type SearchSource = 'lyric' | 'audio' | 'video' | 'image' | 'presentation' | 'command' | 'app';
+export type SearchSource =
+  | 'lyric'
+  | 'audio'
+  | 'video'
+  | 'image'
+  | 'presentation'
+  | 'command'
+  | 'app';
 
 export type SearchScope = 'all' | 'lyrics' | 'media' | 'commands';
 
@@ -39,23 +46,35 @@ const SEARCHABLE_MEDIA: MediaType[] = ['audio', 'video', 'image', 'presentation'
 
 function badgeForMediaType(type: string): string {
   switch (type) {
-    case 'lyrics': return 'LYRIC';
-    case 'audio':  return 'AUDIO';
-    case 'video':  return 'VIDEO';
-    case 'image':  return 'IMAGE';
-    case 'presentation': return 'PPT';
-    default:       return type.toUpperCase();
+    case 'lyrics':
+      return 'LYRIC';
+    case 'audio':
+      return 'AUDIO';
+    case 'video':
+      return 'VIDEO';
+    case 'image':
+      return 'IMAGE';
+    case 'presentation':
+      return 'PPT';
+    default:
+      return type.toUpperCase();
   }
 }
 
 function sourceForMediaType(type: string): SearchSource {
   switch (type) {
-    case 'lyrics': return 'lyric';
-    case 'audio':  return 'audio';
-    case 'video':  return 'video';
-    case 'image':  return 'image';
-    case 'presentation': return 'presentation';
-    default:       return 'audio';
+    case 'lyrics':
+      return 'lyric';
+    case 'audio':
+      return 'audio';
+    case 'video':
+      return 'video';
+    case 'image':
+      return 'image';
+    case 'presentation':
+      return 'presentation';
+    default:
+      return 'audio';
   }
 }
 
@@ -73,7 +92,10 @@ function hitToResult(hit: SearchHit): SearchResult {
 }
 
 export function normalize(s: string): string {
-  return s.normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase();
+  return s
+    .normalize('NFKD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase();
 }
 
 function commandMatches(spec: CommandSpec, tokens: string[]): boolean {
@@ -97,7 +119,10 @@ function commandToResult(spec: CommandSpec): SearchResult {
   };
 }
 
-function prefixResultToSearchResult(r: import('@/modules/types').PrefixResult, spec: PrefixSpec): SearchResult {
+function prefixResultToSearchResult(
+  r: import('@/modules/types').PrefixResult,
+  spec: PrefixSpec
+): SearchResult {
   return {
     source: r.component ? 'app' : 'command',
     id: `prefix:${spec.prefix}:${r.id}`,
@@ -128,7 +153,13 @@ export async function search(opts: SearchOpts): Promise<SearchResults> {
       const rest = trimmed.slice(spec.prefix.length).trimStart();
       const raw = await spec.handle(rest);
       const results = raw.map((r) => prefixResultToSearchResult(r, spec));
-      return { lyrics: [], media: [], commands: results, activePrefix: spec, total: results.length };
+      return {
+        lyrics: [],
+        media: [],
+        commands: results,
+        activePrefix: spec,
+        total: results.length,
+      };
     }
   }
 
@@ -140,7 +171,11 @@ export async function search(opts: SearchOpts): Promise<SearchResults> {
 
   const lyricsPromise: Promise<SearchHit[]> = wantLyrics
     ? trimmed
-      ? mediaDbService.search(trimmed, { mediaType: 'lyrics', fullContent: opts.fullContent, limit })
+      ? mediaDbService.search(trimmed, {
+          mediaType: 'lyrics',
+          fullContent: opts.fullContent,
+          limit,
+        })
       : mediaDbService.listByType('lyrics', limit)
     : Promise.resolve([]);
 
@@ -157,7 +192,10 @@ export async function search(opts: SearchOpts): Promise<SearchResults> {
   const [lyricsHits, mediaHits] = await Promise.all([lyricsPromise, mediaPromise]);
 
   const commandResults: SearchResult[] = wantCommands
-    ? opts.commands.filter((c) => commandMatches(c, tokens)).slice(0, limit).map(commandToResult)
+    ? opts.commands
+        .filter((c) => commandMatches(c, tokens))
+        .slice(0, limit)
+        .map(commandToResult)
     : [];
 
   const lyricsResults = lyricsHits.map(hitToResult);

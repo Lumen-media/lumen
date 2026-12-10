@@ -1,6 +1,15 @@
 'use client';
 
-import { CheckCircle2, Cookie, DownloadCloud, Loader2, ShieldAlert, ShieldCheck, Video, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  Cookie,
+  DownloadCloud,
+  Loader2,
+  ShieldAlert,
+  ShieldCheck,
+  Video,
+  XCircle,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -110,7 +119,9 @@ export function DownloadsSection() {
     },
     {
       title: t('4. Copie para a pasta de ferramentas'),
-      text: t('Copie o arquivo cookies.txt para o seguinte caminho, substituindo o arquivo se já existir:'),
+      text: t(
+        'Copie o arquivo cookies.txt para o seguinte caminho, substituindo o arquivo se já existir:'
+      ),
       code: toolsDir ? `${toolsDir}\\cookies.txt` : '',
     },
     {
@@ -218,7 +229,9 @@ export function DownloadsSection() {
           <div>
             <p className="text-sm font-medium">{t('Atualizar ferramentas')}</p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              {t('Verifica e instala a versão mais recente do yt-dlp (necessário quando o YouTube muda).')}
+              {t(
+                'Verifica e instala a versão mais recente do yt-dlp (necessário quando o YouTube muda).'
+              )}
             </p>
           </div>
           <Button size="sm" onClick={handleInstall} disabled={isInstallingDeps}>
@@ -263,7 +276,9 @@ export function DownloadsSection() {
             </ul>
           </div>
 
-          <p className="text-sm font-medium pt-1">{t('Instalação manual (só se a automática falhar)')}</p>
+          <p className="text-sm font-medium pt-1">
+            {t('Instalação manual (só se a automática falhar)')}
+          </p>
 
           {steps.map((step, i) => (
             <div key={i} className="flex gap-3">

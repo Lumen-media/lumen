@@ -351,7 +351,10 @@ export interface CommandMap {
     args: { mediaType: MediaType; folder?: string | null; filePaths: string[] };
     result: MediaUploadOutput[];
   };
-  media_list_by_type: { args: { mediaType: MediaType; limit?: number | null }; result: SearchHit[] };
+  media_list_by_type: {
+    args: { mediaType: MediaType; limit?: number | null };
+    result: SearchHit[];
+  };
   media_get_by_id: { args: { id: number }; result: SearchHit | null };
   media_get_by_path: { args: { path: string }; result: SearchHit | null };
   media_get_file_info_by_path: { args: { path: string }; result: RawFileInfo | null };

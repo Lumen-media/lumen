@@ -131,7 +131,11 @@ export function AboutSection() {
                 key={label}
                 variant="ghost"
                 className="w-full justify-between px-3 py-2.5 h-auto"
-                onClick={label === 'Release Notes' ? () => useReleaseNotesStore.getState().openDialog() : undefined}
+                onClick={
+                  label === 'Release Notes'
+                    ? () => useReleaseNotesStore.getState().openDialog()
+                    : undefined
+                }
               >
                 <span className="flex items-center gap-2.5">
                   {icon}

@@ -19,7 +19,13 @@ type MacTrafficLightProps = {
   onClick: () => void | Promise<void>;
 };
 
-function MacTrafficLight({ ariaLabel, color, icon: Icon, isFocused, onClick }: MacTrafficLightProps) {
+function MacTrafficLight({
+  ariaLabel,
+  color,
+  icon: Icon,
+  isFocused,
+  onClick,
+}: MacTrafficLightProps) {
   return (
     <TitlebarControlButton
       aria-label={ariaLabel}
@@ -32,7 +38,9 @@ function MacTrafficLight({ ariaLabel, color, icon: Icon, isFocused, onClick }: M
         !isFocused && 'border-black/5 bg-muted'
       )}
     >
-      {isFocused ? <Icon className="hidden size-2.5 stroke-[2.4] text-black/65 group-hover:block" /> : null}
+      {isFocused ? (
+        <Icon className="hidden size-2.5 stroke-[2.4] text-black/65 group-hover:block" />
+      ) : null}
     </TitlebarControlButton>
   );
 }

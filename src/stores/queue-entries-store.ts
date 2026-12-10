@@ -11,16 +11,19 @@ import {
   useQueueStore,
 } from './queue-store';
 
-export type TriggerInstance = { id: string; triggerId: string; config: unknown; showLabel: boolean; played: boolean };
+export type TriggerInstance = {
+  id: string;
+  triggerId: string;
+  config: unknown;
+  showLabel: boolean;
+  played: boolean;
+};
 
 export type ListEntry =
   | { kind: 'item'; id: string; item: QueueItem }
   | { kind: 'trigger'; id: string; inst: TriggerInstance };
 
-type AdvanceResult =
-  | { type: 'play'; path: string }
-  | { type: 'triggered' }
-  | { type: 'end' };
+type AdvanceResult = { type: 'play'; path: string } | { type: 'triggered' } | { type: 'end' };
 
 interface QueueEntriesStore {
   entries: ListEntry[];
@@ -147,16 +150,15 @@ export const useQueueEntriesStore = create<QueueEntriesStore>((set, get) => ({
       let itemCount = 0;
       let entryIdx = state.entries.length;
       for (let i = 0; i < state.entries.length; i++) {
-        if (itemCount >= itemIndex) { entryIdx = i; break; }
+        if (itemCount >= itemIndex) {
+          entryIdx = i;
+          break;
+        }
         if (state.entries[i]?.kind === 'item') itemCount++;
       }
 
       return {
-        entries: [
-          ...state.entries.slice(0, entryIdx),
-          newEntry,
-          ...state.entries.slice(entryIdx),
-        ],
+        entries: [...state.entries.slice(0, entryIdx), newEntry, ...state.entries.slice(entryIdx)],
       };
     });
 
@@ -191,13 +193,15 @@ export const useQueueEntriesStore = create<QueueEntriesStore>((set, get) => ({
     next.splice(clamped, 0, moved);
     setLocalEntries(next);
     await persistOrder().catch(() => {});
-    await useQueueStore.getState().loadFromDb().catch(() => {});
+    await useQueueStore
+      .getState()
+      .loadFromDb()
+      .catch(() => {});
   },
 
   fireTrigger: async (id) => {
     const entry = get().entries.find(
-      (e): e is Extract<ListEntry, { kind: 'trigger' }> =>
-        e.kind === 'trigger' && e.id === id
+      (e): e is Extract<ListEntry, { kind: 'trigger' }> => e.kind === 'trigger' && e.id === id
     );
     if (!entry) return false;
 
@@ -222,7 +226,10 @@ export const useQueueEntriesStore = create<QueueEntriesStore>((set, get) => ({
 
   clearAll: async () => {
     set({ entries: [] });
-    await useQueueStore.getState().clearQueue().catch(() => {});
+    await useQueueStore
+      .getState()
+      .clearQueue()
+      .catch(() => {});
   },
 
   advanceQueue: (currentFilePath) => {
@@ -233,9 +240,7 @@ export const useQueueEntriesStore = create<QueueEntriesStore>((set, get) => ({
       if (entry.kind !== 'trigger') return;
       set({
         entries: entries.map((e, idx) =>
-          idx === index && e.kind === 'trigger'
-            ? { ...e, inst: { ...e.inst, played: true } }
-            : e
+          idx === index && e.kind === 'trigger' ? { ...e, inst: { ...e.inst, played: true } } : e
         ),
       });
       queueDbService.toggleTriggerPlayed(entry.id).catch(() => {});
@@ -283,8 +288,10 @@ export const useQueueEntriesStore = create<QueueEntriesStore>((set, get) => ({
 
 function triggerLabel(triggerId: string): string {
   return (
-    useModuleStore.getState().getQueueTriggerSpecs().find((spec) => spec.id === triggerId)
-      ?.label ?? triggerId
+    useModuleStore
+      .getState()
+      .getQueueTriggerSpecs()
+      .find((spec) => spec.id === triggerId)?.label ?? triggerId
   );
 }
 

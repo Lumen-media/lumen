@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { LyricBackgroundModal, type LyricBackgroundModalRef } from '@/components/lyric-background-modal';
+import {
+  LyricBackgroundModal,
+  type LyricBackgroundModalRef,
+} from '@/components/lyric-background-modal';
 import { mediaDbService } from '@/services/media-db-service';
 import { setBackgroundPickerOpener } from '../apis/ui';
 

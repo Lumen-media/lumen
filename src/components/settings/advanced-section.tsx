@@ -325,9 +325,7 @@ export function AdvancedSection() {
           </div>
           <Select
             value={chatConfig.notification_mode}
-            onValueChange={(value) =>
-              setNotificationMode(value as 'off' | 'toast' | 'os')
-            }
+            onValueChange={(value) => setNotificationMode(value as 'off' | 'toast' | 'os')}
           >
             <SelectTrigger className="w-36 shrink-0">
               <SelectValue />
@@ -339,10 +337,10 @@ export function AdvancedSection() {
             </SelectContent>
           </Select>
         </CardContent>
-        </CardContent>
-        <CardContent variant="muted" className="gap-3 p-4 rounded-xl">
-          <MediaFoldersSection />
-        </CardContent>
-      </div>
-    );
-  }
+      </CardContent>
+      <CardContent variant="muted" className="gap-3 p-4 rounded-xl">
+        <MediaFoldersSection />
+      </CardContent>
+    </div>
+  );
+}

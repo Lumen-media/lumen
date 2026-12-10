@@ -43,7 +43,7 @@ export function PptxPresentation({ filePath, initialSlide = 0 }: PptxPresentatio
           emit('presentation:slide-changed', {
             currentSlide: ce.detail?.index ?? 0,
             totalSlides: viewer.slideCount,
-          }).catch(() => { });
+          }).catch(() => {});
 
           if (container) {
             animate(container, {
@@ -64,13 +64,13 @@ export function PptxPresentation({ filePath, initialSlide = 0 }: PptxPresentatio
         emit('presentation:slide-changed', {
           currentSlide: viewer.currentSlideIndex,
           totalSlides: count,
-        }).catch(() => { });
+        }).catch(() => {});
 
         const placeholders: Array<{ index: number; dataUrl: string; label: string }> = [];
         for (let i = 0; i < count; i++) {
           placeholders.push({ index: i, dataUrl: '', label: `Slide ${i + 1}` });
         }
-        emit('presentation:thumbnails-ready', { thumbs: placeholders }).catch(() => { });
+        emit('presentation:thumbnails-ready', { thumbs: placeholders }).catch(() => {});
 
         const thumbs: Array<{ index: number; dataUrl: string; label: string }> = [];
         for (let i = 0; i < count; i++) {
@@ -105,7 +105,7 @@ export function PptxPresentation({ filePath, initialSlide = 0 }: PptxPresentatio
           });
         }
 
-        emit('presentation:thumbnails-ready', { thumbs }).catch(() => { });
+        emit('presentation:thumbnails-ready', { thumbs }).catch(() => {});
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : String(err));

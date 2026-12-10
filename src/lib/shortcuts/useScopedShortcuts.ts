@@ -15,7 +15,7 @@ export function useScopedShortcuts(
   scope: ShortcutScope,
   actions?: ScopedShortcutActions,
   options?: ScopedShortcutOptions,
-  gates?: ShortcutGate,
+  gates?: ShortcutGate
 ): void {
   const hotkeys: UseHotkeyDefinition[] = [];
   for (const def of SHORTCUTS) {

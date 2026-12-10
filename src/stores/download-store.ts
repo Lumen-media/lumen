@@ -116,9 +116,7 @@ export const useDownloadStore = create<DownloadStore>((set, get) => ({
   refreshCookieValidation: async () => {
     try {
       const files = await mediaDbService.listFiles('video');
-      const hasYoutubeMedia = files.some(
-        (f) => f.extension === 'url' || Boolean(f.originalUrl)
-      );
+      const hasYoutubeMedia = files.some((f) => f.extension === 'url' || Boolean(f.originalUrl));
       if (!hasYoutubeMedia) {
         set({ cookieValidation: null, cookieValidationLoading: false });
         try {
@@ -270,12 +268,7 @@ export const useDownloadStore = create<DownloadStore>((set, get) => ({
 
     let result: DownloadResult;
     try {
-      result = await downloadService.downloadVideo(
-        url,
-        provider,
-        quality,
-        autoMaxHeight()
-      );
+      result = await downloadService.downloadVideo(url, provider, quality, autoMaxHeight());
     } catch (e) {
       console.error('[download-store] Failed to start download:', e);
       progressUnlisten();

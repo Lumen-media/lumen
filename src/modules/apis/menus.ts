@@ -10,10 +10,9 @@ import type { Disposable, MenuItemAction, MenuSpec, MenusAPI } from '../types';
 export function createMenusAPI(): MenusAPI {
   return {
     register(spec: MenuSpec): Disposable {
-      useMenuRegistry.getState().registerMenu(
-        { id: spec.id, label: spec.label, items: spec.items ?? [] },
-        spec.priority,
-      );
+      useMenuRegistry
+        .getState()
+        .registerMenu({ id: spec.id, label: spec.label, items: spec.items ?? [] }, spec.priority);
       return {
         dispose() {
           useMenuRegistry.getState().unregisterMenu(spec.id);

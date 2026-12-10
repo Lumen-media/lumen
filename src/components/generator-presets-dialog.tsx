@@ -487,7 +487,7 @@ export function GeneratorPresetsDialog() {
                 </div>
               </div>
 
-              <Card className='p-4'>
+              <Card className="p-4">
                 <ScrollArea className="h-full p-0.5" viewportClassName="space-y-4">
                   {PARAM_GROUPS.map((group) => {
                     const specs = paramSpecs(effect).filter(

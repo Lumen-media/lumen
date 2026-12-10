@@ -44,7 +44,7 @@ function TextEditorBubbleMenu({
         variant="secondary"
         size="sm"
         value={pressedValues}
-        onValueChange={() => { }}
+        onValueChange={() => {}}
       >
         {items.map((item, idx) => (
           <ToggleGroupItem

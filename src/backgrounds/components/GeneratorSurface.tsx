@@ -1,5 +1,5 @@
-import { cn } from '@/lib/utils';
 import { useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
 import { BACKGROUND_BUNDLE } from '../generated/catalog';
 import { GlEngine } from '../gl-engine';
 import { isHexColor, normalizeParams } from '../params';
@@ -8,7 +8,9 @@ import { parseBackground } from '../uri';
 import { BackgroundLayer } from './BackgroundLayer';
 
 /** Resolves any stored background value to a generator reference, if it is one. */
-export function generatorOf(value: string | Background | null | undefined): GeneratorBackground | null {
+export function generatorOf(
+  value: string | Background | null | undefined
+): GeneratorBackground | null {
   const background = parseBackground(value);
   return background?.type === 'generator' ? background : null;
 }
@@ -198,7 +200,12 @@ export function GeneratorPoster({
       style={{ background: `linear-gradient(135deg, ${colorA}, ${colorB})` }}
     >
       {poster && (
-        <img src={poster} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" />
+        <img
+          src={poster}
+          alt=""
+          aria-hidden
+          className="absolute inset-0 h-full w-full object-cover"
+        />
       )}
     </div>
   );

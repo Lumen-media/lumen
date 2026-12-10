@@ -21,12 +21,23 @@ export function createUIAPI(openCommandPaletteFn: (prefilter?: string) => void):
     notify({ title, message, level = 'info', ...rest }) {
       const opts = { description: title, ...rest };
       switch (level) {
-        case 'error': toast.error(message, opts); break;
-        case 'warn': toast.warning(message, opts); break;
-        case 'success': toast.success(message, opts); break;
-        case 'loading': toast.loading(message, opts); break;
-        case 'custom': toast(message, opts); break;
-        default: toast.info(message, opts);
+        case 'error':
+          toast.error(message, opts);
+          break;
+        case 'warn':
+          toast.warning(message, opts);
+          break;
+        case 'success':
+          toast.success(message, opts);
+          break;
+        case 'loading':
+          toast.loading(message, opts);
+          break;
+        case 'custom':
+          toast(message, opts);
+          break;
+        default:
+          toast.info(message, opts);
       }
     },
 

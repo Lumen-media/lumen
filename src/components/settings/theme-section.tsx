@@ -1,11 +1,11 @@
 'use client';
 
 import { ImagePlus, X } from 'lucide-react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
+import { useBoolean, useOnClickOutside } from 'usehooks-ts';
 import { GeneratorSurface } from '@/backgrounds/components/GeneratorSurface';
 import type { Background } from '@/backgrounds/types';
 import { parseBackground } from '@/backgrounds/uri';
-import { type RefObject, useEffect, useRef, useState } from 'react';
-import { useBoolean, useOnClickOutside } from 'usehooks-ts';
 import { useTheme } from '@/hooks/use-theme';
 import { useAvailableLanguages, useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';

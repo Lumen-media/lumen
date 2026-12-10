@@ -57,7 +57,9 @@ export const Route = createFileRoute('/media-window')({
 function MediaWindowComponent() {
   useProfiles();
   const { profiles, activeProfileId } = useProfileStore();
-  const profileDefault = profiles.find((profile) => profile.id === activeProfileId)?.defaultBackground;
+  const profileDefault = profiles.find(
+    (profile) => profile.id === activeProfileId
+  )?.defaultBackground;
   const profileBackground = mediaSrcOf(profileDefault);
   const profileGenerator = generatorOf(profileDefault);
   const profileBackgroundSrc = useMediaImageSrc(profileBackground);

@@ -20,7 +20,7 @@ export class ModuleErrorBoundary extends React.Component<Props, State> {
   componentDidCatch(error: Error) {
     console.error(
       `[module:${this.props.moduleId}] panel "${this.props.panelId}" render error:`,
-      error,
+      error
     );
   }
 

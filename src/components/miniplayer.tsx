@@ -73,8 +73,8 @@ export function MiniPlayer({ className }: MiniPlayerProps) {
           remoteThumbnailUrl: hit.remoteThumbnailUrl ?? undefined,
           downloadStatus:
             hit.downloadStatus === 'not_downloaded' ||
-              hit.downloadStatus === 'downloaded' ||
-              hit.downloadStatus === 'missing'
+            hit.downloadStatus === 'downloaded' ||
+            hit.downloadStatus === 'missing'
               ? hit.downloadStatus
               : hit.originalUrl
                 ? 'not_downloaded'

@@ -571,10 +571,7 @@ export function LyricBackgroundModal({ ref }: { ref?: Ref<LyricBackgroundModalRe
             </Button>
           </div>
 
-          <TabsContent
-            value="themes"
-            className="px-6 py-4 flex flex-col gap-3 min-h-100 h-[40dvh]"
-          >
+          <TabsContent value="themes" className="px-6 py-4 flex flex-col gap-3 min-h-100 h-[40dvh]">
             {presetError && (
               <div className="flex items-center justify-between gap-3 rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
                 <span>{t('Could not load generator presets.')}</span>

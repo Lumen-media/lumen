@@ -1,11 +1,11 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { RouterProvider } from "@tanstack/react-router";
-import React, { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import "./App.css";
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { RouterProvider } from '@tanstack/react-router';
+import React, { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import './App.css';
 
-import { prewarmWebRtc } from "./lib/prewarm-webrtc";
-import { router } from "./lib/router";
+import { prewarmWebRtc } from './lib/prewarm-webrtc';
+import { router } from './lib/router';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -53,7 +53,7 @@ const GlobalErrorBoundary = ({ children }: { children: React.ReactNode }) => {
 // Componente ErrorBoundary simples
 const ErrorBoundary = ({
   children,
-  fallback
+  fallback,
 }: {
   children: React.ReactNode;
   fallback: (error: Error) => React.ReactNode;
@@ -80,18 +80,18 @@ const ErrorBoundary = ({
 };
 
 try {
-  createRoot(document.getElementById("root")!).render(
+  createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <GlobalErrorBoundary>
           <RouterProvider router={router} />
         </GlobalErrorBoundary>
       </QueryClientProvider>
-    </StrictMode>,
+    </StrictMode>
   );
 } catch (error) {
-  console.error("Erro fatal ao renderizar aplicativo:", error);
-  document.getElementById("root")!.innerHTML = `
+  console.error('Erro fatal ao renderizar aplicativo:', error);
+  document.getElementById('root')!.innerHTML = `
     <div style="padding: 20px; font-family: monospace;">
       <h1>Erro Fatal</h1>
       <pre>${error instanceof Error ? error.message : String(error)}</pre>

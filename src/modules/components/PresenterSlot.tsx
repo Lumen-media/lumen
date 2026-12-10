@@ -38,7 +38,13 @@ function PresenterBackground({ media }: { media: BackgroundMedia }) {
 
   if (media.type === 'video') {
     return (
-      <video src={src} autoPlay loop muted className="absolute inset-0 h-full w-full object-cover" />
+      <video
+        src={src}
+        autoPlay
+        loop
+        muted
+        className="absolute inset-0 h-full w-full object-cover"
+      />
     );
   }
   return <img src={src} alt="" className="absolute inset-0 w-full h-full object-cover" />;
@@ -48,7 +54,9 @@ function PresenterDefaultBackground() {
   const { profiles, activeProfileId } = useProfileStore();
   const profileBackground = profiles.find((p) => p.id === activeProfileId)?.defaultBackground;
   const profileGenerator = generatorOf(profileBackground);
-  const src = useBackgroundSrc(generatorOf(profileBackground) ? undefined : mediaSrcOf(profileBackground));
+  const src = useBackgroundSrc(
+    generatorOf(profileBackground) ? undefined : mediaSrcOf(profileBackground)
+  );
 
   if (profileGenerator) return <GeneratorSurface value={profileGenerator} maxFps={30} />;
   if (!src) return null;
@@ -103,7 +111,10 @@ export function PresenterSlot({ renderBackdrop = true }: { renderBackdrop?: bool
     <div className="fixed inset-0 z-50 h-dvh w-dvw overflow-hidden bg-transparent isolate">
       {renderBackdrop && <PresenterBackdropLayer props={props} />}
       <ModuleErrorBoundary moduleId={moduleId} panelId={spec.id}>
-        <div data-module-scope={moduleId} className="absolute inset-0 h-full w-full overflow-hidden">
+        <div
+          data-module-scope={moduleId}
+          className="absolute inset-0 h-full w-full overflow-hidden"
+        >
           <Component {...props} onClose={clearPresenter} />
         </div>
       </ModuleErrorBoundary>

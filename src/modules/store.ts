@@ -1,6 +1,13 @@
 import type React from 'react';
 import { create } from 'zustand';
-import type { ModuleRecord, ModuleStatus, PanelSpec, QueueActionSpec, QueueTriggerSpec, SurfaceWindowOptions } from './types';
+import type {
+  ModuleRecord,
+  ModuleStatus,
+  PanelSpec,
+  QueueActionSpec,
+  QueueTriggerSpec,
+  SurfaceWindowOptions,
+} from './types';
 
 export interface ModuleSurfaceState {
   moduleId: string;
@@ -42,7 +49,12 @@ interface ModuleStore {
   requestPresenterControls(): void;
   setPresenterControlSlides(slides: React.ComponentType[]): void;
   clearPresenter(): void;
-  openSurfaceWindow(moduleId: string, panelId: string, props?: unknown, options?: SurfaceWindowOptions): void;
+  openSurfaceWindow(
+    moduleId: string,
+    panelId: string,
+    props?: unknown,
+    options?: SurfaceWindowOptions
+  ): void;
   clearSurfaceWindow(moduleId: string): void;
   getSurfaceWindow(moduleId: string): ModuleSurfaceState | null;
 }
@@ -117,7 +129,10 @@ export const useModuleStore = create<ModuleStore>((set, get) => ({
     set((s) => {
       const next = new Map(s.panels);
       const existing = next.get(moduleId) ?? [];
-      next.set(moduleId, existing.filter((p) => p.id !== panelId));
+      next.set(
+        moduleId,
+        existing.filter((p) => p.id !== panelId)
+      );
       return { panels: next };
     });
   },
@@ -189,7 +204,12 @@ export const useModuleStore = create<ModuleStore>((set, get) => ({
   },
 
   clearPresenter() {
-    set({ presenterViewId: null, presenterProps: undefined, presenterControlsRequested: false, presenterSlideComponents: [] });
+    set({
+      presenterViewId: null,
+      presenterProps: undefined,
+      presenterControlsRequested: false,
+      presenterSlideComponents: [],
+    });
   },
 
   openSurfaceWindow(moduleId, panelId, props, options) {

@@ -1,9 +1,5 @@
 import { create } from 'zustand';
-import {
-  type StoreCatalog,
-  type StoreProgressPhase,
-  storeService,
-} from '@/services/store-service';
+import { type StoreCatalog, type StoreProgressPhase, storeService } from '@/services/store-service';
 
 export interface StoreProgressState {
   moduleId: string;
@@ -72,8 +68,7 @@ export const useModulesStore = create<ModulesStoreState>((set, get) => ({
 
   bindDownloadProgress: () => {
     const unlisten = storeService.onDownloadProgress((payload) => {
-      const phase: StoreProgressPhase =
-        payload.phase === 'download' ? 'downloading' : 'installing';
+      const phase: StoreProgressPhase = payload.phase === 'download' ? 'downloading' : 'installing';
       set((s) => ({
         progress: {
           ...s.progress,

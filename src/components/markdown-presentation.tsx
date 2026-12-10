@@ -3,7 +3,7 @@ import { readTextFile } from '@tauri-apps/plugin-fs';
 import { animate, stagger } from 'animejs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useIsomorphicLayoutEffect, useWindowSize } from 'usehooks-ts';
-import { generatorOf, GeneratorSurface } from '@/backgrounds/components/GeneratorSurface';
+import { GeneratorSurface, generatorOf } from '@/backgrounds/components/GeneratorSurface';
 import { encodeBackgroundUri } from '@/backgrounds/uri';
 import { useProfiles } from '@/hooks/use-profiles';
 import { ipc } from '@/lib/ipc';

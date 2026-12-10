@@ -35,11 +35,14 @@ export const useReleaseNotesStore = create<ReleaseNotesState>((set, get) => ({
     if (get().loading) return;
     set({ loading: true, error: null });
     try {
-      const response = await fetch('https://api.github.com/repos/Lumen-media/lumen/releases?per_page=20', {
-        headers: {
-          Accept: 'application/vnd.github.v3+json',
-        },
-      });
+      const response = await fetch(
+        'https://api.github.com/repos/Lumen-media/lumen/releases?per_page=20',
+        {
+          headers: {
+            Accept: 'application/vnd.github.v3+json',
+          },
+        }
+      );
       if (!response.ok) {
         throw new Error(`GitHub API error: ${response.status}`);
       }
@@ -47,11 +50,13 @@ export const useReleaseNotesStore = create<ReleaseNotesState>((set, get) => ({
       set((state) => ({
         releaseNotes: data,
         loading: false,
-        selectedVersion:
-          state.selectedVersion ?? data[0]?.tag_name ?? null,
+        selectedVersion: state.selectedVersion ?? data[0]?.tag_name ?? null,
       }));
     } catch (cause) {
-      set({ error: cause instanceof Error ? cause.message : 'Failed to fetch release notes', loading: false });
+      set({
+        error: cause instanceof Error ? cause.message : 'Failed to fetch release notes',
+        loading: false,
+      });
     }
   },
 

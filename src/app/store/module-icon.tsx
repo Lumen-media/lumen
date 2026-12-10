@@ -85,9 +85,9 @@ export function ModuleIcon({
       className={cn(
         'flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-purple-500/25 bg-purple-500/10 text-purple-300',
         {
-          "border-none": !isSvg,
+          'border-none': !isSvg,
         },
-        boxClassName,
+        boxClassName
       )}
     >
       {content}

@@ -177,12 +177,12 @@ function RouteComponent() {
     const storedPath = getPresentationPreviewPath();
     return storedPath
       ? {
-        filePath: storedPath,
-        fileName: fileNameFromPath(storedPath),
-        currentSlide: 0,
-        totalSlides: 0,
-        slides: [],
-      }
+          filePath: storedPath,
+          fileName: fileNameFromPath(storedPath),
+          currentSlide: 0,
+          totalSlides: 0,
+          slides: [],
+        }
       : null;
   });
   const currentSlideRef = useRef<HTMLButtonElement>(null);
@@ -257,10 +257,10 @@ function RouteComponent() {
       setPreview((current) =>
         current
           ? {
-            ...current,
-            totalSlides: nextTotalSlides,
-            slides: nextSlides,
-          }
+              ...current,
+              totalSlides: nextTotalSlides,
+              slides: nextSlides,
+            }
           : current
       );
     },

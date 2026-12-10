@@ -88,7 +88,7 @@ listen<{ url: string; position?: 'end' | 'next'; duration?: number }>(
 
 export async function createHost(
   manifest: ModuleManifest,
-  openCommandPalette: (prefilter?: string) => void,
+  openCommandPalette: (prefilter?: string) => void
 ): Promise<LumenHost> {
   const appVersion = await getVersion().catch(() => '0.0.0');
   const id = manifest.id;

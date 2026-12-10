@@ -15,7 +15,7 @@ interface AudioConnection {
 export function useDeviceAudioMixer(
   devices: AudioMixerDevice[],
   masterVolume: number,
-  deviceVolumes: Record<string, number>,
+  deviceVolumes: Record<string, number>
 ) {
   const audioContextRef = useRef<AudioContext | null>(null);
   const masterGainRef = useRef<GainNode | null>(null);
@@ -130,10 +130,7 @@ export function useDeviceAudioMixer(
             return;
           }
 
-          if (
-            payload.event === 'stream_ice_candidate' &&
-            payload.stream_type === expectedType
-          ) {
+          if (payload.event === 'stream_ice_candidate' && payload.stream_type === expectedType) {
             await pc.addIceCandidate(payload.candidate);
           }
         } catch {

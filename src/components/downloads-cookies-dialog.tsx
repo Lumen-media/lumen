@@ -2,27 +2,35 @@
 
 import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
-import { CheckCircle2, Cookie, ExternalLink, FileUp, Loader2, LogIn, StepForward, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  Cookie,
+  ExternalLink,
+  FileUp,
+  Loader2,
+  LogIn,
+  StepForward,
+  XCircle,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useDownloadStore } from '@/stores/download-store';
 import { Button } from './ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from './ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 
 const EXTENSION_URL =
   'https://chromewebstore.google.com/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc';
 
 export function DownloadsCookiesDialog() {
   const { t } = useTranslation();
-  const { cookiesDialogOpen, closeCookiesDialog, dependencyStatus, installCookies, openCookiesDialog } =
-    useDownloadStore();
+  const {
+    cookiesDialogOpen,
+    closeCookiesDialog,
+    dependencyStatus,
+    installCookies,
+    openCookiesDialog,
+  } = useDownloadStore();
 
   const [busy, setBusy] = useState(false);
   const [installed, setInstalled] = useState(false);
@@ -131,22 +139,18 @@ export function DownloadsCookiesDialog() {
           ))}
 
           <div className="rounded-lg bg-muted/50 p-3">
-            <p className="text-sm font-medium">{t('Depois de exportar, selecione o arquivo abaixo:')}</p>
+            <p className="text-sm font-medium">
+              {t('Depois de exportar, selecione o arquivo abaixo:')}
+            </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {t('O arquivo pode ter qualquer nome (ex: www.youtube.com_cookies.txt). O app valida e instala automaticamente.')}
+              {t(
+                'O arquivo pode ter qualquer nome (ex: www.youtube.com_cookies.txt). O app valida e instala automaticamente.'
+              )}
             </p>
 
             <div className="mt-3 flex flex-col gap-2">
-              <Button
-                className="w-full gap-2"
-                disabled={busy}
-                onClick={handlePickFile}
-              >
-                {busy ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <FileUp className="size-4" />
-                )}
+              <Button className="w-full gap-2" disabled={busy} onClick={handlePickFile}>
+                {busy ? <Loader2 className="size-4 animate-spin" /> : <FileUp className="size-4" />}
                 {busy ? t('Selecionando...') : t('Selecionar cookies.txt')}
               </Button>
 
