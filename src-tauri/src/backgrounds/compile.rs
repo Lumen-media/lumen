@@ -262,7 +262,7 @@ mod tests {
     #[test]
     fn catalog_compiles_to_glsl_es_300() {
         let effects = compile_catalog().expect("catalog must compile");
-        assert_eq!(effects.len(), 42);
+        assert_eq!(effects.len(), 41);
 
         for effect in &effects {
             for pass in &effect.passes {

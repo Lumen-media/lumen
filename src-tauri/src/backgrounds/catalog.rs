@@ -59,7 +59,6 @@ pub fn catalog() -> Vec<EffectDef> {
         starfield(),
         star_twinkle(),
         snowfall(),
-        rain(),
         floating_dust(),
         bokeh(),
         fireflies(),
@@ -558,21 +557,6 @@ fn snowfall() -> EffectDef {
     )
 }
 
-fn rain() -> EffectDef {
-    stateless(
-        "rain",
-        "Rain",
-        Category::Particles,
-        CostHint::Medium,
-        include_str!("effects/rain.wgsl"),
-        vec![
-            pf(0, "density", "Density", 0.5, 0.0, 1.0, SHAPE),
-            pf(1, "angle", "Angle", 12.0, -45.0, 45.0, MOTION),
-            pf(2, "length", "Length", 0.5, 0.0, 1.0, SHAPE),
-            pf(3, "splash", "Splash", 0.3, 0.0, 1.0, SHAPE),
-        ],
-    )
-}
 
 fn floating_dust() -> EffectDef {
     stateless(

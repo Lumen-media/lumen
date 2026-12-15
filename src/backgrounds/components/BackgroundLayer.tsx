@@ -7,8 +7,8 @@ import type { ParamValue } from '../types';
 
 const QUALITY_STEPS = [1, 0.75, 0.5] as const;
 const SIM_STEP = 1 / 60;
-const MAX_SIM_STEPS = 2;
-const QUALITY_WARMUP_FRAMES = 12;
+const MAX_SIM_STEPS = 1;
+const QUALITY_WARMUP_FRAMES = 120;
 
 export interface BackgroundLayerProps {
   /** Effect id from the generated catalog; unknown ids render the fallback poster. */
@@ -63,6 +63,7 @@ export function BackgroundLayer({
   const phaseRef = useRef(0);
   const qualityIndexRef = useRef(0);
   const simAccumulatorRef = useRef(SIM_STEP);
+  const qualityChangedAtRef = useRef<number>(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -165,13 +166,21 @@ export function BackgroundLayer({
           fastFrames = 0;
         }
 
-        if (slowFrames >= 20 && qualityIndexRef.current < QUALITY_STEPS.length - 1) {
+        const nowMs = performance.now();
+        const cooldownMs = 1500;
+        const canChangeQuality = nowMs - (qualityChangedAtRef.current ?? 0) > cooldownMs;
+
+        if (slowFrames >= 25 && qualityIndexRef.current < QUALITY_STEPS.length - 1 && canChangeQuality) {
           qualityIndexRef.current++;
           applyQuality();
+          qualityChangedAtRef.current = nowMs;
           slowFrames = 0;
-        } else if (fastFrames >= 180 && qualityIndexRef.current > 0) {
+          fastFrames = 0;
+        } else if (fastFrames >= 300 && qualityIndexRef.current > 0 && canChangeQuality) {
           qualityIndexRef.current--;
           applyQuality();
+          qualityChangedAtRef.current = nowMs;
+          slowFrames = 0;
           fastFrames = 0;
         }
       }
