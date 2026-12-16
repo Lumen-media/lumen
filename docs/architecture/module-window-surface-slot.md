@@ -247,7 +247,7 @@ The surface renderer should not:
 - Missing panel id: keep the window stable and render nothing or a minimal module error state.
 - Module render crash: use the existing `ModuleErrorBoundary` and module crash accounting.
 - Native window creation failure: log through the shell/module logger and fail softly.
-- Future API versions may make `openWindow()` return a promise if modules need explicit failure handling.
+- `openWindow()` returns `Promise<void>` that resolves once the window is ensured and focused; native window creation failures fail softly (logged through the shell/module logger).
 
 ## SDK Coordination
 
