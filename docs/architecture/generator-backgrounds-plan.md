@@ -180,7 +180,7 @@ Only pursue these if the MVP proves the framework and there is a concrete use ca
 
 ### MVP selection
 
-> **Shipped:** the catalog grew past this MVP list. It now exposes **42 effects** (36 Tier 0 + 6 Tier 1: smoke, trails, pixel sorting, ink bloom, glitch feedback, reaction-diffusion), generated from `src-tauri/src/backgrounds/catalog.rs`. The ten below were the original starting point, one visual family each:
+> **Shipped:** the catalog grew past this MVP list. It now exposes **41 effects** (35 Tier 0 + 6 Tier 1: smoke, trails, pixel sorting, ink bloom, glitch feedback, reaction-diffusion), generated from `src-tauri/src/backgrounds/catalog.rs`. The ten below were the original starting point, one visual family each:
 
 | # | Effect | Why it is in the MVP |
 |---|---|---|
@@ -235,7 +235,7 @@ Detailed flows: [generator-backgrounds-usage.md](../usability/generator-backgrou
 | Phase | Scope | Outcome |
 |---|---|---|
 | **0 — Spike** | Detailed in [generator-backgrounds-spike.md](./generator-backgrounds-spike.md): WebGL2 host, 3 Tier 0 effects + 2 Tier 1 probes, hardcoded schema, shared clock, 2-surface measurement, naga/UBO validation. | Go/no-go on the render host |
-| **1 — Engine** | Rust registry, schema, commands, presets, naga pipeline. Preset cards in the Themes tab, generated sliders, persistence in lyric global/global-slide/profile. 42 effects (36 Tier 0 + 6 Tier 1). | Usable feature end to end |
+| **1 — Engine** | Rust registry, schema, commands, presets, naga pipeline. Preset cards in the Themes tab, generated sliders, persistence in lyric global/global-slide/profile. 41 effects (35 Tier 0 + 6 Tier 1). | Usable feature end to end |
 | **2 — Distribution** | Stream URI payloads, presenter backdrop, output window, mobile static poster. Remaining: adaptive quality, shared clock, crossfade, visibility pause. | Works on every surface |
 | **3 — Depth** | Remaining Tier 1 (pixel sorting, ink, glitch feedback), thumbnails, mobile runtime, optional Tier 2. | Full catalog |
 

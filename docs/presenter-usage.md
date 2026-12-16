@@ -2,7 +2,7 @@
 
 ## Overview
 
-Lumen can open and present PowerPoint (.ppt / .pptx) files directly on the media window using a combination of `pptx-browser` (canvas rendering) and `reveal.js` (slide deck navigation).
+Lumen can open and present PowerPoint (.ppt / .pptx) files directly on the media window using a combination of `@aiden0z/pptx-renderer` (canvas rendering) and `reveal.js` (slide deck navigation).
 
 ## How to use
 
@@ -40,6 +40,7 @@ Once a presentation is running, you can control it from the **Presenter Controls
 | Black screen | F10 |
 | Exit presentation | Escape |
 
+**Atalhos de teclado:** F8 (wallpaper), F9 (lyrics), F10 (black screen), Escape (exit) são registrados via `useScopedShortcuts`, com escopo nos componentes `media-window` e `presenter-controls` (não são atalhos de sistema global).
 You can also click on any slide thumbnail in the Presenter Controls to jump directly to that slide.
 
 ### Search

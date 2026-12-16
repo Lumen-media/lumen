@@ -495,7 +495,7 @@ Target budget at 1080p: **< 4 ms GPU per surface** for Tier 0, so two surfaces f
 | `src-tauri/src/backgrounds/schema.rs` | `EffectDef`, `ParamSpec`, `PassDef`, `ParamValue` |
 | `src-tauri/src/backgrounds/catalog.rs` | Static effect catalog |
 | `src-tauri/src/backgrounds/compile.rs` | naga validation + GLSL emission + cache |
-| `src-tauri/src/backgrounds/presets.rs` | Preset files |
+| `src-tauri/src/background_presets.rs` | Preset files |
 | `src-tauri/src/backgrounds/prelude.wgsl` | Shared uniforms/noise/palette |
 | `src-tauri/src/backgrounds/effects/*.wgsl` | One file per effect |
 
@@ -622,7 +622,7 @@ Detailed tasks, gates and measurement protocol: [generator-backgrounds-spike.md]
 | Mobile HTML | **No generators.** A `lumen-bg://` ref degrades to a static gradient/theme poster |
 | Clock | **Shared phase** emitted by the main window is the target; `sentAt` would use epoch `Date.now()` because each window has its own `performance.now()` origin. **Not wired yet** — each surface integrates its own phase |
 | Module API | **Full generator support in v1**: `SelectedBackground` union + `ui.openBackgroundPicker` |
-| v1 effects | **42 in the catalog**: 36 Tier 0 plus 6 Tier 1 (smoke, trails, pixel sorting, ink bloom, glitch feedback, reaction-diffusion) |
+| v1 effects | **41 effects (35 Tier 0 + 6 Tier 1)** in the catalog |
 | Presets | Built-in + user presets under `config/background-presets/` |
 | Versioning | Presets carry `version` but are **migrated to the current schema**: unknown keys dropped, missing keys defaulted |
 
@@ -641,7 +641,7 @@ Detailed tasks, gates and measurement protocol: [generator-backgrounds-spike.md]
 
 | Area | State |
 |---|---|
-| Catalog | 42 effects (36 Tier 0 + 6 Tier 1) authored in Rust (`backgrounds/`), assembled with the shared prelude, converted WGSL → GLSL ES 3.00 with `naga`, emitted to `src/backgrounds/generated/catalog.ts` by `cargo run --example bg_compile` |
+| Catalog | 41 effects (35 Tier 0 + 6 Tier 1) authored in Rust (`backgrounds/`), assembled with the shared prelude, converted WGSL → GLSL ES 3.00 with `naga`, emitted to `src/backgrounds/generated/catalog.ts` by `cargo run --example bg_compile` |
 | Renderer | `gl-engine.ts` + `BackgroundLayer.tsx`: WebGL2, full-screen triangle, program cache, ping-pong FBOs, fps cap, `resolutionScale`, `document.hidden` pause, context loss/restore |
 | Components | `GeneratorSurface` (live) and `GeneratorPoster` (one frame rendered offscreen, cached by effect + seed + params, palette gradient until it lands) |
 | Picker | Generator presets merged into the existing **Themes** grid (virtualized, 4 per row), live preview at 15 fps / 0.5 scale, name on hover; tabs are Themes + Images |

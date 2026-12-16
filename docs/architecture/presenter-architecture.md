@@ -2,13 +2,13 @@
 
 ## Overview
 
-PowerPoint (.ppt/.pptx) presentation system using `pptx-browser` for canvas rendering and `reveal.js` as the navigation deck. Text extraction for search is handled via Rust (Tauri command) at import time.
+PowerPoint (.ppt/.pptx) presentation system using `@aiden0z/pptx-renderer` for canvas rendering and `reveal.js` as the navigation deck. Text extraction for search is handled via Rust (Tauri command) at import time.
 
 ## Stack
 
 | Layer | Technology | Purpose |
 |-------|-----------|---------|
-| Rendering | `pptx-browser` (JS) | Parses PPTX and renders slides to Canvas |
+| Rendering | `@aiden0z/pptx-renderer` (JS) | Parses PPTX and renders slides to Canvas |
 | Deck/Navigation | `@revealjs/react` + `reveal.js` | Transitions, keyboard nav, fullscreen |
 | Text extraction | Rust (`quick-xml`) | Extracts slide text from XML to index in DB |
 | Persistence | SQLite (existing) | `content` column stores extracted text for search |
@@ -82,7 +82,7 @@ User → PresenterControls → clearPresentation() → Tauri 'presentation:clear
                                                          MediaWindow
                                                               │
                                                          renderer.destroy()
-                                                         Remove RevealPresentation from DOM
+                                                         Remove PptxPresentation from DOM
                                                          Revoke blob URLs
                                                               │
                                               Tauri 'presentation:slide-changed' {0, 0} ◄──
@@ -109,7 +109,7 @@ User → PresenterControls → clearPresentation() → Tauri 'presentation:clear
 | `src/components/file-list-item.tsx` | `Presentation` icon for the type |
 | `src/components/media-panel.tsx` | "Presentation" grid item + double-click handler |
 | `src/components/presenter-controls.tsx` | Replace fallback slides with real store data |
-| `src/app/media-window.tsx` | Add presentation mode + render `<RevealPresentation>` |
+| `src/app/media-window.tsx` | Add presentation mode + render `<PptxPresentation>` |
 | `src/app/_layout/presentation.tsx` | Hybrid implementation (file selector ↔ thumb strip) |
 | `src-tauri/src/main.rs` | Register `mod presentation` and the command |
 | `src-tauri/Cargo.toml` | Add `quick-xml` |
@@ -134,8 +134,10 @@ Rust text extraction happens **once at import time** (`syncMediaType`/`insertFil
 | `presentation:load` | main → media | `{ filePath: string, fileName: string }` | `loadPresentation()` |
 | `presentation:set-slide` | main → media | `{ index: number }` | `setSlide()`, `nextSlide()`, `prevSlide()` |
 | `presentation:slide-changed` | media → main | `{ currentSlide: number, totalSlides: number }` | reveal.js `onSlideChange` |
-| `presentation:thumbnails-ready` | media → main | `{ thumbs: string[] }` | `RevealPresentation` after generating thumbs |
+| `presentation:thumbnails-ready` | media → main | `{ thumbs: string[] }` | `PptxPresentation` after generating thumbs |
 | `presentation:clear` | main → media | `{}` | `clearPresentation()` |
+| `presentation:presenter-closed` | main → media | `{}` | `clearPresentation()` / presenter close |
+| `module:presenter-clear` | main → media | `{}` | `module:presenter-clear` emission |
 
 ## Rust Command
 
@@ -166,12 +168,12 @@ fn extract_presentation_metadata(path: String) -> Result<PresentationMeta, Strin
 - Concatenates texts separated by slide for `content` storage
 - Returns metadata + slides
 
-## RevealPresentation Component
+## PptxPresentation Component
 
 ```typescript
 // src/components/reveal-presentation.tsx
 
-interface RevealPresentationProps {
+interface PptxPresentationProps {
   filePath: string
 }
 ```

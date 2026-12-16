@@ -140,6 +140,7 @@ Wire format (as delivered to every participant):
   }
 }
 ```
+`reply_to_id` não aparece no formato wire (o struct `ChatMessage` usa `reply_to`, e o campo `reply_to_id` tem `#[serde(skip)]` no backend). O `reply_to` é preenchido pelo backend quando o comando `send_chat_message` recebe um `reply_to_id` como entrada.
 
 `file_url` is only present in the WebSocket broadcast (not stored in DB). It points to the local HTTP file server so devices can download the file.
 
@@ -374,7 +375,7 @@ The operator does **not** appear in the device session registry, so chat is brid
 `send_chat_typing`:
 1. Broadcasts `chat_typing` event to all device sessions with `chat` permission.
 2. Emits `chat_typing` Tauri event for the frontend.
-3. No persistence — ephemeral event.
+3. Returns `Ok(())` silently when chat is disabled — no error is sent.
 
 `delete_chat_message`:
 1. Removes file from disk (if present).

@@ -400,7 +400,8 @@ These events are emitted via `app.emit()` for the desktop operator frontend.
 {
   "enabled": true,
   "persist_enabled": false,
-  "history_limit": 200
+  "history_limit": 200,
+  "notification_mode": "toast"
 }
 ```
 

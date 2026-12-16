@@ -53,7 +53,7 @@ YouTube support currently streams only via ReactPlayer's native YouTube embed. T
 │  download::check_dependencies()                             │
 │  download::download_dependencies(callback)                  │
 │  download::download_video(url, quality, callback)           │
-│  download::get_download_status(file_id)                     │
+│  download::get_download_status(download_id)                 │
 │  download::cancel_download(download_id)                     │
 │  download::list_dependencies()                              │
 └──────────────────────┬──────────────────────────────────────┘
@@ -225,11 +225,14 @@ pub enum DownloadQuality {
     AudioOnly,  // audio only (mp3/mp4) → audio
 }
 
+// Serializes as snake_case on the wire: 'best', 'high', 'medium', 'low', 'audio_only'.
+
 pub struct DownloadResult {
     pub download_id: String,
     pub file_path: String,
     pub file_size: u64,
-    pub file_info: FileInfo,  // updated FileInfo with download_status = 'downloaded'
+    pub media_type: String,     // "video" | "audio"
+    pub file_extension: String, // e.g. ".mp4" (completion payload only)
 }
 ```
 
@@ -240,7 +243,7 @@ Progress events:
 | Event | Payload |
 |---|---|
 | `video-download-progress` | `{ download_id, progress: 0.0-1.0, speed: String, eta: String, status: String }` |
-| `video-download-complete` | `{ download_id, file_path, file_size, file_info: FileInfo }` |
+| `video-download-complete` | `{ download_id, file_path, file_size, media_type, file_extension }` |
 | `video-download-error` | `{ download_id, error: String }` |
 
 ### `cancel_download`
@@ -261,11 +264,11 @@ Kills the yt-dlp child process. Partial files are cleaned up.
 #[tauri::command]
 async fn get_download_status(
     state: State<'_, DownloadState>,
-    file_id: i64,
+    download_id: String,
 ) -> Result<Option<ActiveDownload>, String>
 ```
 
-Returns active download info if a download is in progress for the given file.
+Returns active download info if a download is in progress for the given `download_id`.
 
 ### `list_dependencies`
 
@@ -274,7 +277,7 @@ Returns active download info if a download is in progress for the given file.
 async fn list_dependencies() -> Result<Vec<DependencyInfo>, String>
 ```
 
-Returns metadata about each tool (name, version, platform, size, installed path).
+Returns metadata about each tool (name, version, platform, installed path).
 
 ---
 
@@ -368,14 +371,14 @@ Parse these lines and emit `video-download-progress` events to the frontend.
   - `AudioOnly` → `media_type = 'audio'`, save to `files/media/audio/`
   - All others → `media_type = 'video'`, save to `files/media/video/`
 - Move the downloaded file from `downloads/` to the appropriate media directory.
-- Update SQLite immediately:
+- Emit `video-download-complete` with the final `{ download_id, file_path, file_size, media_type, file_extension }`.
+- The **frontend** updates SQLite when it receives the event (via `mediaDbService.updateDownloadStatus` in `download-store.ts`):
   - Set `download_status = 'downloaded'`.
   - Update `path` to the local file path.
   - Update `media_type` to the determined type (`'audio'` or `'video'`).
   - Set `size` to the file size.
   - Update `modified_at` to current timestamp.
-- Emit `video-download-complete`.
-- Frontend receives the event and updates the UI in real time — the item moves to the correct category without refresh.
+- Frontend updates the UI in real time - the item moves to the correct category without refresh.
 - Clean up temporary files.
 
 ### 6. Cancellation

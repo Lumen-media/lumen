@@ -145,7 +145,7 @@ The only frontend consideration: if the main window should show a badge or indic
 
 ## Current Limitations
 
-- **No close confirmation dialog**: Clicking X hides to tray silently. The user may not realize the app is still running. A dialog with "Fechar / Segundo plano / Cancelar" is needed.
+- **Close confirmation dialog**: ✅ Implemented — clicking X shows a confirmation dialog before hiding to tray (main.rs:696-721). The user is prompted to choose "Fechar", "Segundo plano" ou "Cancelar".
 - **No "minimize to tray on close" setting**: The behavior is hardcoded. Should be a user preference.
 
 ## Next Step — Close Confirmation Dialog

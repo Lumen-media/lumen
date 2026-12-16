@@ -6,7 +6,10 @@
 //!
 //! 1. only `https` URLs are accepted;
 //! 2. private, loopback, link-local, multicast and `.local`/`.localhost` hosts
-//!    are always blocked (see [`is_private_host`]);
+//!    are always blocked (see [`is_private_host`]); the hostname is also
+//!    resolved via DNS and every returned address is re-checked, so
+//!    public-looking names that resolve into private networks are rejected
+//!    too;
 //! 3. when the manifest declares `permissions.network`, the URL must match one
 //!    of the patterns (see [`match_url_pattern`]);
 //! 4. hop-by-hop and security-sensitive request headers are rejected, request
@@ -17,6 +20,7 @@
 //! stable, machine-readable [`ModuleNetError`] shape.
 
 use std::collections::HashMap;
+use std::net::ToSocketAddrs;
 use std::sync::PoisonError;
 use std::time::Duration;
 
@@ -165,8 +169,9 @@ pub struct ModuleNetRequest {
     /// 10_000_000. Exceeding it yields a `response_too_large` error.
     #[serde(rename = "maxBytes", default)]
     pub max_bytes: Option<u64>,
-    /// Whether to follow redirects. Currently informational: the shared HTTP
-    /// client follows up to 5 redirects regardless.
+    /// Whether to follow redirects. Informational only: the shared HTTP
+    /// client follows up to 5 redirects, revalidating each target (https
+    /// only, non-private hosts, DNS-safe resolution) before following it.
     #[serde(rename = "followRedirects", default)]
     pub follow_redirects: Option<bool>,
 }
@@ -235,20 +240,80 @@ fn is_private_host(host: &str) -> bool {
         return true;
     }
     if let Ok(ip) = host.parse::<std::net::IpAddr>() {
-        match ip {
-            std::net::IpAddr::V4(v4) => {
-                return v4.is_loopback()
-                    || v4.is_private()
-                    || v4.is_link_local()
-                    || v4.is_unspecified()
-                    || v4.is_multicast();
-            }
-            std::net::IpAddr::V6(v6) => {
-                return v6.is_loopback() || v6.is_unspecified() || v6.is_multicast();
-            }
-        }
+        return is_blocked_ip(ip);
     }
     false
+}
+
+/// Returns `true` for IP addresses that must never be reachable by a module.
+///
+/// IPv4: loopback, private, link-local, unspecified and multicast ranges.
+/// IPv6: loopback, unspecified, multicast, unique-local and unicast
+/// link-local, plus IPv4-mapped IPv6 addresses (checked as IPv4 so that
+/// `::ffff:127.0.0.1` and friends are rejected).
+pub(crate) fn is_blocked_ip(ip: std::net::IpAddr) -> bool {
+    match ip {
+        std::net::IpAddr::V4(v4) => {
+            v4.is_loopback()
+                || v4.is_private()
+                || v4.is_link_local()
+                || v4.is_unspecified()
+                || v4.is_multicast()
+        }
+        std::net::IpAddr::V6(v6) => {
+            if let Some(v4) = v6.to_ipv4_mapped() {
+                return is_blocked_ip(std::net::IpAddr::V4(v4));
+            }
+            v6.is_loopback()
+                || v6.is_unspecified()
+                || v6.is_multicast()
+                || v6.is_unique_local()
+                || v6.is_unicast_link_local()
+        }
+    }
+}
+
+/// Resolves `host` via DNS (port 443) and returns the resolved IP addresses.
+///
+/// IP literals are never resolved here; callers must reject them lexically
+/// before consulting this helper.
+pub(crate) fn resolve_host_ips(host: &str) -> std::io::Result<Vec<std::net::IpAddr>> {
+    Ok((host, 443).to_socket_addrs()?.map(|addr| addr.ip()).collect())
+}
+
+/// Validates a redirect target against the host-level rules that do not
+/// depend on the module manifest: `https` scheme only, no private/loopback/
+/// link-local hosts, and DNS resolution must not return private, loopback,
+/// link-local, multicast or unspecified addresses (see [`is_blocked_ip`]).
+///
+/// Pattern checks against `permissions.network` cannot run here — the shared
+/// HTTP client's redirect policy has no manifest context — so redirect
+/// targets are only held to the host-level safe-by-default rules; the
+/// initial request is fully validated by [`check_url_allowed`].
+///
+/// Returns `Err(message)` describing the violation (never with a `code`;
+/// callers map it onto their own error shape).
+pub(crate) fn check_redirect_target_allowed(url: &Url) -> Result<(), String> {
+    if url.scheme() != "https" {
+        return Err("redirect to non-https URL blocked".into());
+    }
+    let Some(host) = url.host_str() else {
+        return Err("redirect to URL without host blocked".into());
+    };
+    if is_private_host(host) {
+        return Err(format!("redirect to private network host blocked: {host}"));
+    }
+    // Hostnames only: IP literals were already checked lexically above.
+    if host.parse::<std::net::IpAddr>().is_err() {
+        let ips =
+            resolve_host_ips(host).map_err(|e| format!("failed to resolve redirect host {host}: {e}"))?;
+        if let Some(ip) = ips.iter().find(|ip| is_blocked_ip(**ip)) {
+            return Err(format!(
+                "redirect host {host} resolves to a private network address: {ip}"
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Matches `url_str` against a manifest network pattern.
@@ -300,14 +365,19 @@ fn match_url_pattern(url_str: &str, pattern: &str) -> bool {
 /// Enforces the URL policy for `url_str` against `manifest`.
 ///
 /// Rejects non-`https` URLs, private/loopback hosts, and URLs that fail to
-/// match a non-empty `permissions.network` allow-list. When the manifest
-/// declares no network permissions, any public HTTPS host is permitted.
+/// match a non-empty `permissions.network` allow-list. Hostnames are also
+/// resolved via DNS and every resolved address is re-checked, so a
+/// public-looking name that resolves into a private network is rejected
+/// (SSRF guard); unresolvable hostnames are rejected as well. When the
+/// manifest declares no network permissions, any public HTTPS host is
+/// permitted.
 ///
 /// # Errors
 ///
 /// Returns a [`ModuleNetError`] with code `invalid_url`, `blocked_url` or
-/// `permission_denied` depending on the violated rule. Also used by the themes
-/// module before downloading remote images.
+/// `permission_denied` depending on the violated rule. `blocked_url` is also
+/// used when the hostname cannot be resolved or resolves to a private
+/// address. Also used by the themes module before downloading remote images.
 pub(crate) fn check_url_allowed(
     url_str: &str,
     manifest: &ModuleManifest,
@@ -336,6 +406,27 @@ pub(crate) fn check_url_allowed(
                 status: None,
                 url: Some(url_str.into()),
             });
+        }
+
+        // Hostnames only: IP literals were already checked lexically above.
+        // DNS resolution re-validates the actual target so that a
+        // public-looking name pointing at a private address is rejected.
+        if host.parse::<std::net::IpAddr>().is_err() {
+            let ips = resolve_host_ips(host).map_err(|e| ModuleNetError {
+                code: "blocked_url".into(),
+                message: format!("failed to resolve host {host}: {e}"),
+                status: None,
+                url: Some(url_str.into()),
+            })?;
+
+            if let Some(ip) = ips.iter().find(|ip| is_blocked_ip(**ip)) {
+                return Err(ModuleNetError {
+                    code: "blocked_url".into(),
+                    message: format!("host {host} resolves to a private network address: {ip}"),
+                    status: None,
+                    url: Some(url_str.into()),
+                });
+            }
         }
     }
 
@@ -593,6 +684,15 @@ pub async fn module_net_request(
                 message: "request timed out".into(),
                 status: None,
                 url: None,
+            }
+        } else if e.is_redirect() {
+            // A redirect target failed the client-level revalidation
+            // (https-only, non-private host, DNS-safe resolution).
+            ModuleNetError {
+                code: "blocked_url".into(),
+                message: format!("redirect blocked: {e}"),
+                status: None,
+                url: e.url().map(|u| u.to_string()),
             }
         } else if e.is_connect() {
             ModuleNetError {

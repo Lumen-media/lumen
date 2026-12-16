@@ -150,7 +150,7 @@ function ControlWindow({ close }: { close?: () => void }) {
 |---|---|---|
 | `state()` | `'idle' \| 'live'` | Whether this module's surface window is open |
 | `isWindowOpen()` | `boolean` | Same as `state() === 'live'` |
-| `openWindow(panelId, props?, options?)` | `void` | Opens or reuses the module's surface window with the given panel |
+| `openWindow(panelId, props?, options?)` | `Promise<void>` | Opens or reuses the module's surface window with the given panel |
 | `clear()` | `void` | Closes this module's surface window |
 | `onStateChange(handler)` | `Disposable` | Subscribe to open/close events scoped to this module |
 
@@ -485,7 +485,7 @@ Example: `lyric amazing grace` is equivalent to switching to the **Lyrics** tab 
 // Toast notification
 host.ui.notify({ message: 'Saved successfully' });
 host.ui.notify({ title: 'Warning', message: 'Something went wrong', level: 'error' });
-// levels: 'info' | 'warn' | 'error'  (default: 'info')
+// levels: 'info' | 'warn' | 'error' | 'success' | 'loading' | 'custom'  (default: 'info')
 
 // Confirmation dialog
 const ok = await host.ui.confirm({
@@ -801,7 +801,7 @@ Matching rules:
 - Only `https` scheme.
 - Exact host match, or wildcard subdomain (`*.example.com`).
 - Path wildcards at segment boundaries (`/api/*`).
-- Redirect targets are revalidated against the same rules.
+- Redirect targets are revalidated against the host-level rules (https-only scheme, non-private host, DNS resolution without private/loopback/link-local IPs); a blocked redirect rejects with `blocked_url`. Note: the per-hop revalidation runs in the shared client's redirect policy, which has no manifest context — `permissions.network` patterns are enforced on the initial request, not re-checked per redirect hop.
 - Queries are not part of the permission pattern.
 - If a module declares no permissions, all `https` URLs are allowed (behaviour may change in the future).
 
@@ -824,6 +824,8 @@ try {
 ---
 
 ## `host.download` 🚧
+
+> **Status: WIP — planned, not exposed to modules yet.** There is no `host.download` bridge in the module host (`src/modules/apis/`), no `DownloadHostAPI` in the SDK types, and no `module_download_*` Tauri commands. The video downloader works internally in the main app (Tauri commands such as `check_dependencies`, `download_video`, `get_download_status` — see `architecture/video-downloader-architecture.md`), but modules cannot reach it yet. The contract below is the planned shape for this WIP feature.
 
 Download YouTube videos for offline playback. Uses `yt-dlp` as the download engine and `FFmpeg` for audio/video muxing. Both tools are downloaded on-demand from GitHub releases when first needed.
 
@@ -1002,8 +1004,8 @@ host.queue.previous()
 host.queue.goTo(2)   // 0-based index
 
 // Add a supported URL to the queue — currently YouTube video URLs only
-await host.queue.addUrl?.({ url: 'https://youtu.be/VIDEO_ID', position: 'end' })
-await host.queue.addUrl?.({ url: 'https://youtu.be/VIDEO_ID', position: 'next' })
+await host.queue.addUrl({ url: 'https://youtu.be/VIDEO_ID', position: 'end' })
+await host.queue.addUrl({ url: 'https://youtu.be/VIDEO_ID', position: 'next' })
 ```
 
 ### `QueueItem`
@@ -1017,12 +1019,13 @@ await host.queue.addUrl?.({ url: 'https://youtu.be/VIDEO_ID', position: 'next' }
 
 | Method | Returns | Description |
 |---|---|---|
-| `state()` | `QueueState` | Current items + currentIndex |
+| `state()` | `QueueState` | Current items + currentIndex. **Hoje é um stub mínimo** — retorna `{ items: [], currentIndex: null }`. Leitura real requer `onChange`. |
 | `onChange(handler)` | `Disposable` | Subscribe to state changes |
 | `next()` | `void` | Advance to next item |
 | `previous()` | `void` | Go to previous item |
 | `goTo(index)` | `void` | Jump to specific index |
-| `addUrl(input)` | `Promise<void>` | Adds a supported URL to the queue. Currently YouTube video URLs only. Optional until the SDK types catch up. |
+| `addTrigger(triggerId, config)` | `void` | Adds a trigger to the queue (internal use via `addTrigger`). |
+| `addUrl(input)` | `Promise<void>` | Adds a supported URL to the queue. Currently YouTube video URLs only. |
 
 > ⚠️ `state()` read and `onChange` work. Write navigation methods (`next`, `previous`, `goTo`) emit via the app event bus.
 
@@ -1129,7 +1132,7 @@ Returns the active profile's default background, or `null` if none is set.
 
 ```ts
 const bg = host.themes.defaultBackground()
-// { type: 'theme' | 'image' | 'video', src: string, name: string } | null
+// { type: 'theme' | 'image' | 'video' | 'generator', src: string, name: string } | null
 ```
 
 > **Do not call this at `onload` and store the result.** The profile store may not be hydrated yet when the module loads — `defaultBackground()` can return `null` even when a background is configured. Use `onDefaultBackgroundChange` instead.
@@ -1143,7 +1146,7 @@ Subscribes to background changes and fires immediately with the current value on
 const hostExt = host as unknown as {
   themes: {
     onDefaultBackgroundChange?: (
-      handler: (bg: { src: string; type: string; name: string } | null) => void
+      handler: (bg: { src: string; thumb?: string; type: 'theme' | 'image' | 'video' | 'generator'; name: string } | null) => void
     ) => { dispose(): void }
   }
 }

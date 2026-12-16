@@ -114,8 +114,12 @@ The only executable artifact is `main.js`. The build step uses the SDK's Vite pl
   "icon": "assets/icon.svg",
   "homepage": "https://...",
   "repository": "github:user/repo",
-  "license": "MIT"
+  "license": "MIT",
+  "permissions": {
+    "network": ["https://api.example.com"]
+  }
 }
+```
 ```
 
 - `id` — reverse-DNS, globally unique. Used as the data directory name, CSS class namespace, command ID prefix.
@@ -124,7 +128,7 @@ The only executable artifact is `main.js`. The build step uses the SDK's Vite pl
 - `minLumenVersion` — minimum app version. Belt-and-suspenders with `api`.
 - `entry` — defaults to `main.js`; override if needed.
 
-There is no `permissions`, `contributes`, `requires`, or `provides`. Registration is fully imperative in `onload`.
+`permissions` — optional field in the manifest. When present as `{"network": ["https://example.com"]}`, the NetAPI requests must conform to this allowlist. Registration is fully imperative in `onload`.
 
 ---
 
@@ -187,12 +191,13 @@ The `host` object passed to `onload` is the single, typed surface modules progra
 interface LumenHost {
   // metadata
   meta:     { id: string; version: string };
-  window:   'main' | 'presenter';
+  window:   'main' | 'presenter' | 'surface';
   app:      { version: string; locale: string };
 
   // contribution points
   panels:    PanelsAPI;
   commands:  CommandsAPI;
+  menus:     MenusAPI;
   ui:        UIAPI;          // notify, dialogs, command palette, etc.
 
   // shared messaging
@@ -209,7 +214,10 @@ interface LumenHost {
   library:      LibraryHostAPI;
   player:       PlayerHostAPI;
   presentation: PresentationHostAPI;
+  overlay:      OverlayHostAPI;
+  surface:      SurfaceHostAPI;
   themes:       ThemesHostAPI;
+  fonts:        FontsAPI;
 
   // platform shims
   fs:       FsAPI;           // scoped to module dir + user data dirs
@@ -228,9 +236,18 @@ interface PanelsAPI {
   add(spec: PanelSpec): Disposable;
 }
 
+/** Fixed mount points a {@link PanelSpec} can be attached to. */
+export type SlotName =
+  | 'dialog'
+  | 'presenter.content'
+  | 'sidebar.right.tabs'
+  | 'surface.window'
+  | 'presenter.controls.item'
+  | 'app.header.trailing';
+
 interface PanelSpec {
   id: string;                        // unique within the module
-  slot: SlotName;                    // 'sidebar.right.tabs', 'dialog', 'presenter.content', etc.
+  slot: SlotName;
   title?: string;
   icon?: string;
   component: React.ComponentType<PanelProps>;
@@ -251,8 +268,21 @@ interface CommandsAPI {
 interface CommandSpec {
   id: string;
   title: string;
+  /** `'action'` runs {@link run}; `'app'` mounts {@link component}. Default `'action'`. */
+  type?: 'action' | 'app';
+  /** Shown below the title in the command palette. */
+  subtitle?: string;
+  /** Icon shown in the command palette. */
+  icon?: React.ComponentType<{ className?: string }>;
+  /** Accelerator such as `"Ctrl+Shift+P"`. */
   keybinding?: string;
-  run: (args?: unknown) => unknown;
+  /** Extra search terms that do not appear in the title. */
+  keywords?: string[];
+  /** Component mounted when `type` is `'app'`. */
+  component?: React.ComponentType<CommanderAppProps>;
+  /** Whether commander search is enabled for this command. */
+  commanderSearch?: boolean | CommanderSearchOptions;
+  run?: (args?: unknown) => unknown;
 }
 ```
 
@@ -262,7 +292,13 @@ Commands are surfaced in the command palette and can be bound to keys. Any code 
 
 ```ts
 interface UIAPI {
-  notify(opts: { title?: string; message: string; level?: 'info' | 'warn' | 'error' }): void;
+  /** `level: 'loading'` keeps the toast up until you dismiss it by id. */
+  notify(opts: {
+    title?: string;
+    message: string;
+    level?: 'info' | 'warn' | 'error' | 'success' | 'loading' | 'custom';
+    [key: string]: unknown;
+  }): void;
   confirm(opts: { title: string; message: string; danger?: boolean }): Promise<boolean>;
   prompt(opts: { title: string; placeholder?: string; initial?: string }): Promise<string | null>;
   openCommandPalette(prefilter?: string): void;
@@ -354,8 +390,19 @@ interface PlayerHostAPI {
 
 interface PresentationHostAPI {
   state(): 'idle' | 'live';
-  project(viewId: string, props?: unknown): void;   // takeover the presenter window
-  clear(): void;                                     // release the takeover
+  onStateChange(handler: (state: 'idle' | 'live') => void): Disposable;
+  /**
+   * Replaces the presenter view. Opening the window is implicit — the host
+   * opens it on the first `project` and leaves it open afterwards.
+   */
+  project(viewId: string, props?: unknown): void;
+  /** Asks the operator for control of the presenter controls slot. */
+  requestPresenterControls(): void;
+  controls: {
+    /** Install slide components. Only valid after `requestPresenterControls()`. */
+    slides(components: React.ComponentType[]): void;
+  };
+  clear(): void;
   isWindowOpen(): boolean;
 }
 
@@ -364,9 +411,9 @@ interface ThemesHostAPI {
   list(): ThemeRef[];
   apply(id: string): void;
   addBackground(input: ThemeAddInput): Promise<ThemeAddResult>;
-  defaultBackground(): { src: string; type: 'theme' | 'image' | 'video'; name: string } | null;
+  defaultBackground(): Promise<{ src: string; thumb?: string; type: 'theme' | 'image' | 'video' | 'generator'; name: string } | null>;
   onDefaultBackgroundChange(
-    handler: (bg: { src: string; thumb?: string; type: 'theme' | 'image' | 'video'; name: string } | null) => void
+    handler: (bg: { src: string; thumb?: string; type: 'theme' | 'image' | 'video' | 'generator'; name: string } | null) => void
   ): Disposable;
 }
 ```

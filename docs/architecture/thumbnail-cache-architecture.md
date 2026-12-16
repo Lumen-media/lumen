@@ -1,5 +1,7 @@
 # Thumbnail Cache — Architecture Design
 
+**Status: superseded — consumers now use the `lumen-thumb://` protocol; see [image-optimization-protocol.md](image-optimization-protocol.md). The `get_thumbnail` command still exists but is legacy.**
+
 ## Overview
 
 ```

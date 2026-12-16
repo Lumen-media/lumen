@@ -69,9 +69,12 @@ pub struct ModuleRuntime {
     pub modules_dir: PathBuf,
     /// SQLite registry of installed modules, guarded by a mutex.
     pub registry: Arc<Mutex<Registry>>,
-    /// Shared HTTP client (60 s timeout, max 5 redirects, `Lumen/0.4.0` UA).
+    /// Shared HTTP client (60 s timeout, max 5 redirects with every target
+    /// revalidated, `Lumen/0.4.0` UA).
     ///
     /// Used for module network requests, store fetches and theme downloads.
+    /// The redirect policy re-checks each hop (https only, no private/
+    /// loopback hosts, DNS-safe resolution) via [`net::check_redirect_target_allowed`].
     pub http_client: Client,
     /// In-memory cache of parsed manifests, keyed by module id.
     ///
@@ -112,7 +115,21 @@ impl ModuleRuntime {
 
         let http_client = Client::builder()
             .timeout(Duration::from_secs(60))
-            .redirect(reqwest::redirect::Policy::limited(5))
+            .redirect(reqwest::redirect::Policy::custom(|attempt| {
+                // Keep the previous 5-hop limit; revalidate every redirect
+                // target against the host-level network rules (https only,
+                // no private/loopback hosts, DNS-safe resolution). Module
+                // permission patterns are enforced on the initial request;
+                // they are not re-checked per hop because the policy has no
+                // manifest context.
+                if attempt.previous().len() >= 5 {
+                    return attempt.error(std::io::Error::other("too many redirects"));
+                }
+                match net::check_redirect_target_allowed(attempt.url()) {
+                    Ok(()) => attempt.follow(),
+                    Err(msg) => attempt.error(std::io::Error::other(msg)),
+                }
+            }))
             .user_agent("Lumen/0.4.0")
             .build()
             .map_err(|e| format!("failed to create HTTP client: {e}"))?;

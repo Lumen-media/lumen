@@ -102,7 +102,7 @@ Lumen currently uses `device_id + access_token` auth:
     "media": true,
     "streaming": false,
     "chat": false,
-    "presentation": true
+    "presentation": false
   }
 }
 ```

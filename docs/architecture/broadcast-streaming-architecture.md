@@ -22,7 +22,7 @@
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-**Desktop → Devices:** video only (H.264) — audio is managed by the local player and irrelevant for transmission.
+**Desktop → Devices:** video only (H.264) — áudio gerenciado pelo player local e irrelevante para transmissão. ⚠️ *Status:* assinaturas `preview` e `main` via `subscribe_stream` atualmente retornam erro `capture_not_ready` (signaling.rs:142-144) — o pipeline desktop capture→encode→track não está wireado ainda. Apenas o fluxo `app_preview` está implementado hoje; o design completo permanece planejado para futuras implementações.
 
 **Mobile → Desktop:** audio + optional video from the device camera/microphone, received as an input source for the presentation.
 
@@ -49,18 +49,43 @@ Central state held in `Arc<Mutex<StreamManager>>` inside `AppState`.
 
 ```rust
 pub struct StreamManager {
-    preview_track: Arc<TrackLocalStaticSample>,
-    main_track:    Arc<TrackLocalStaticSample>,
-
-    preview_peers: HashMap<String, Arc<RTCPeerConnection>>,
-    main_peers:    HashMap<String, Arc<RTCPeerConnection>>,
-    mobile_peers:  HashMap<String, Arc<RTCPeerConnection>>,  // inbound: audio (+ optional video)
-
-    capture_handle: Option<JoinHandle<()>>,
-    config:         StreamingConfig,
-    is_protected:   bool,
-
-    app: AppHandle,
+    /// H264 track for the desktop `preview` stream.
+    pub preview_track: Arc<TrackLocalStaticSample>,
+    /// H264 track for the `app_preview` stream, fed by
+    /// [`crate::streaming::app_preview_producer`].
+    pub app_preview_track: Arc<TrackLocalStaticSample>,
+    /// H264 track for the `main` program output.
+    pub main_track:    Arc<TrackLocalStaticSample>,
+    /// RTP video track that relays H264 from a mobile device to `mobile_preview` subscribers.
+    pub mobile_preview_video_h264_track: Arc<TrackLocalStaticRTP>,
+    /// Opus RTP tracks keyed by mobile device id, created on demand when a
+    /// device audio stream is requested.
+    pub device_audio_tracks: HashMap<String, Arc<TrackLocalStaticRTP>>,
+    /// Subscribers of the `preview` stream keyed by session id.
+    pub preview_peers: HashMap<String, Arc<RTCPeerConnection>>,
+    /// Subscribers of the `app_preview` stream keyed by session id.
+    pub app_preview_peers: HashMap<String, Arc<RTCPeerConnection>>,
+    /// Subscribers of the `main` stream keyed by session id.
+    pub main_peers: HashMap<String, Arc<RTCPeerConnection>>,
+    /// Subscribers of the `mobile_preview` relay keyed by session id.
+    pub mobile_preview_peers: HashMap<String, Arc<RTCPeerConnection>>,
+    /// Active mobile ingestion peers keyed by session id.
+    mobile_peers: HashMap<String, MobilePeer>,
+    /// Audio-only subscribers of a given mobile device, keyed by device id
+    /// and then by session id (`device_id -> session_id -> peer`).
+    pub mobile_audio_peers: HashMap<String, HashMap<String, Arc<RTCPeerConnection>>>,
+    /// When `Some(device_id)`, only that device's video is relayed to
+    /// `mobile_preview`; `None` forwards every device. Set by
+    /// [`set_mobile_preview_device`].
+    pub selected_mobile_preview_device: Option<String>,
+    /// Active configuration, kept in sync with the on-disk
+    /// [`StreamingConfig`].
+    pub config: StreamingConfig,
+    /// Whether protected content is currently hidden from streams. Requires
+    /// [`StreamingConfig::content_protection`] to be enabled.
+    pub is_content_protected: bool,
+    /// Runtime of the local HTML presentation server.
+    pub html_server: HtmlServerRuntime,
 }
 ```
 

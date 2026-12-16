@@ -115,19 +115,11 @@ With `dev_mode: true` the source directory is used **in place** and no copy is m
 
 ---
 
-## Known gap: pack extraction does not check for path traversal
+## Zip Slip protection in `install_from_pack`
 
-`install_from_pack` joins each archive entry name onto the destination directory without validating it:
+`install_from_pack` validates each archive entry through `resolve_archive_entry` before writing (see `src-tauri/src/module_runtime/install.rs:303-324`). This function checks that the resolved path stays within the destination directory, preventing Zip Slip attacks. Tests at lines ~366-381 and ~480-502 confirm the protection blocks path traversal attempts.
 
-```rust
-let out_path = dest.join(file.name());
-```
-
-A `.lumenpack` containing an entry such as `../../../../somewhere/else.js` writes outside `modules/{id}/`, and the `create_dir_all(parent)` call will create the intermediate directories it needs.
-
-The per-module filesystem API *does* guard this — `module_fs_*` rejects paths escaping the module root with `path traversal attempt blocked` (see [module-data-persistence.md](./module-data-persistence.md)) — but that check is in a different code path and does not run during pack extraction.
-
-This matters because `store_download_module` and `store_install` fetch and extract packs automatically from a catalog that lives in a community repository. The extraction step should validate that the resolved output path stays inside `dest` before creating or writing anything, mirroring the check in `module_fs_*`.
+The per-module filesystem API additionally enforces this guard via `module_fs_*` — paths escaping the module root are rejected with `path traversal attempt blocked` — and this same check applies during pack extraction in the runtime code path.
 
 ---
 
@@ -153,3 +145,21 @@ This matters because `store_download_module` and `store_install` fetch and extra
 - Release resolution caches only on success.
 - A pack that fails manifest validation writes nothing.
 - Install errors are returned as `String` to the frontend; the module is not added to the registry, so a failed install leaves no partial entry.
+
+## Core module commands
+
+The following `#[tauri::command]` functions in `src-tauri/src/module_runtime/mod.rs` and `store.rs` are the module lifecycle commands available to the frontend:
+
+| Command | Signature | Location |
+|---|---|---|
+| `module_list_installed` | `() -> Vec<ModuleRecord>` | `mod.rs:163-187` |
+| `module_install(path, dev_mode)` | `(path: String, dev_mode: bool) -> InstalledModule` | `mod.rs:197-228` |
+| `module_get(id)` | `(id: String) -> Option<ModuleRecord>` | `mod.rs:231` |
+| `module_enable(id)` | `(id: String) -> ModuleRecord` | `mod.rs:249` |
+| `module_disable(id)` | `(id: String) -> ModuleRecord` | `mod.rs:256` |
+| `module_uninstall(id)` | `(id: String) -> bool` | `mod.rs:267` |
+| `store_update_installed` | `() -> StoreUpdateResponse` | `store.rs:805-952` |
+
+These are the commands the module store UI uses to list, install, enable, disable, and uninstall modules. `store_update_installed` periodically checks GitHub Releases for updates to installed store modules.
+
+---

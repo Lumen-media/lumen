@@ -6,13 +6,13 @@ Private chat between the **operator** (desktop) and **paired devices** (remote c
 
 ## Opening the Chat
 
-- **Header button:** click the 💬 icon (or `Ctrl+Shift+C`).
+- **Header button:** click the 💬 icon (or `Mod+Shift+C`). `Mod` = `Ctrl` on Windows/Linux, `Cmd` on macOS (`default-shortcuts.ts` ~195).
 - **Tab behavior:** the aside has 3 visible tabs: Queue, Notes, and a slot that switches between **Chat** and **Themes**.
   - Clicking the header button makes the slot **Chat** (selected).
   - Switching to Queue or Notes reverts the slot to **Themes**.
   - To return to chat, click the header button again.
 
-> If chat is not enabled in settings, the header icon appears but does not open messages until activated.
+> If chat is not enabled in settings, the header icon and Chat tab are hidden until chat is enabled.
 
 ---
 
@@ -31,7 +31,7 @@ Private chat between the **operator** (desktop) and **paired devices** (remote c
 2. Select the file in the dialog.
 3. Optionally add a caption in the text box.
 4. **Limit:** 25 MB per file.
-5. **Blocked types:** `.exe`, `.bat`, `.cmd`, `.com`, `.msi`, `.scr`, `.pif`, `.ps1`, `.vbs`, `.js`, `.hta`, `.cpl`, `.lnk`, `.inf`, `.reg`.
+5. **Blocked types:** `.exe`, `.bat`, `.cmd`, `.com`, `.msi`, `.scr`, `.pif`, `.ps1`, `.psm1`, `.vbs`, `.vbe`, `.js`, `.jse`, `.wsf`, `.wsh`, `.hta`, `.cpl`, `.lnk`, `.inf`, `.reg`, `.rgs`.
 
 ---
 
@@ -90,7 +90,7 @@ Private chat between the **operator** (desktop) and **paired devices** (remote c
 
 ## Typing Indicator
 
-When a device is typing, the device name + ellipsis animation appears at the bottom of the chat. The indicator automatically disappears after 3 seconds of inactivity.
+When a device is typing, the device name + ellipsis animation appears at the bottom of the chat. The indicator automatically disappears after ~2 seconds of inactivity.
 
 ---
 
@@ -101,8 +101,8 @@ Configurable in **Settings → Advanced → Chat → Notifications**:
 | Mode | Behavior |
 |---|---|
 | **Off** | No notifications. |
-| **In-App** | Toast inside the application. |
-| **System** | Operating system notification. |
+| **In-App (toast)** | Toast inside the application. |
+| **System (os)** | Operating system notification. |
 
 > A pulsing dot on the header icon indicates unread messages.
 

@@ -84,6 +84,8 @@ export type NetRequestBody =
   | { type: 'bytes'; valueBase64: string; contentType?: string }
   | { type: 'form'; value: Record<string, NetQueryValue> }
   | {
+      // Reserved, not supported yet: requests with a multipart body
+      // reject with `unsupported_body`.
       type: 'multipart';
       parts: Array<
         | { name: string; type: 'text'; value: string; contentType?: string }
@@ -270,9 +272,9 @@ Initial matching rules:
 - Wildcard hosts should be rare and reviewed carefully, for example `https://*.example.com/*`.
 - Path wildcards are allowed only at segment boundaries or as a trailing `*`.
 - Query strings are not part of the permission pattern.
-- Redirect targets must be revalidated against the same rules.
+- Redirect targets must be revalidated against the same rules. Implemented as a shared-client redirect policy: each hop is re-checked against the host-level rules (https-only, non-private host, DNS resolution without private/loopback/link-local IPs — IPv4 and IPv6, including IPv4-mapped IPv6); a blocked hop rejects with `blocked_url`. The per-hop check has no manifest context, so `permissions.network` patterns are enforced on the initial request only.
 - Deny localhost, loopback, private IP ranges, link-local IPs, and custom/file schemes by default.
-- Resolve DNS before request and reject private network targets even when the URL uses a public-looking hostname.
+- Resolve DNS before request and reject private network targets even when the URL uses a public-looking hostname (resolution failure or any private/loopback/link-local/multicast/unspecified IPv4 or IPv6 address — including IPv4-mapped IPv6 — rejects with `blocked_url`).
 
 Future permission UI can show a clear install prompt:
 
@@ -359,7 +361,7 @@ Implementation pieces:
 - DNS/private-network guard.
 - Shared `reqwest::Client`.
 - Redirect policy that validates each hop.
-- Body encoder for JSON, text, bytes, form, and multipart.
+- Body encoder for JSON, text, bytes, and form. Multipart is reserved in the contract but **not supported yet** — requests with a multipart body reject with `unsupported_body`.
 - Response parser for JSON, text, bytes, and none.
 - Size-limited response body read.
 - Error mapping that does not leak native internals unnecessarily.
@@ -464,7 +466,7 @@ The module still owns YouTube-specific normalization. Lumen only owns the generi
 - [x] Add `permissions.network` to the module manifest schema.
 - [x] Implement Rust `module_net_request` command.
 - [x] Replace renderer `fetch()` implementation with Tauri invoke.
-- [x] Implement structured body encoders for JSON, text, bytes, form, and optionally multipart.
+- [x] Implement structured body encoders for JSON, text, bytes, and form (multipart postponed — reserved in the contract, rejects with `unsupported_body`).
 - [x] Implement response parsers for JSON, text, bytes, and none.
 - [x] Decide whether to ship `get()` and `post()` wrappers or only `request()` in the first public SDK shape.
 - [ ] Add URL permission matcher tests.

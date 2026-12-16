@@ -21,7 +21,7 @@ export interface GlEngineOptions {
 
 const INVALID_INDEX = 0xffffffff;
 const MAX_DPR = 2;
-const MAX_SIMULATION_STEPS = 2;
+const MAX_SIMULATION_STEPS = 1;
 /** Grace period before a disposed canvas loses its context for good. */
 const CONTEXT_RELEASE_DELAY_MS = 1000;
 

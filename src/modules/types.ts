@@ -388,8 +388,8 @@ export interface QueueHostAPI {
   registerAction(spec: QueueActionSpec): Disposable;
   /** Replays a trigger by id. This is the auto-advance entry point. */
   addTrigger(triggerId: string, config: unknown): void;
-  /** Present on builds with URL media support. */
-  addUrl?(input: { url: string; position?: 'end' | 'next'; duration?: number }): Promise<void>;
+  /** Adds a supported URL (currently YouTube video URLs only) to the queue. */
+  addUrl(input: { url: string; position?: 'end' | 'next'; duration?: number }): Promise<void>;
 }
 
 /** Media kinds the library indexes. */
