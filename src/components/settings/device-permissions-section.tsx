@@ -27,14 +27,14 @@ const PERMISSION_FEATURES: Array<{
   label: string;
   icon: ReactNode;
 }> = [
-  { id: 'player', label: 'Player', icon: <Music className="size-3.5" /> },
-  { id: 'lyrics', label: 'Lyrics', icon: <Music className="size-3.5" /> },
-  { id: 'bible', label: 'Bible', icon: <BookOpen className="size-3.5" /> },
-  { id: 'media', label: 'Media', icon: <ImagePlus className="size-3.5" /> },
-  { id: 'streaming', label: 'Streaming', icon: <MonitorPlay className="size-3.5" /> },
-  { id: 'chat', label: 'Chat', icon: <MessageCircle className="size-3.5" /> },
-  { id: 'presentation', label: 'Presentation', icon: <Presentation className="size-3.5" /> },
-];
+    { id: 'player', label: 'Player', icon: <Music className="size-3.5" /> },
+    { id: 'lyrics', label: 'Lyrics', icon: <Music className="size-3.5" /> },
+    { id: 'bible', label: 'Bible', icon: <BookOpen className="size-3.5" /> },
+    { id: 'media', label: 'Media', icon: <ImagePlus className="size-3.5" /> },
+    { id: 'streaming', label: 'Streaming', icon: <MonitorPlay className="size-3.5" /> },
+    { id: 'chat', label: 'Chat', icon: <MessageCircle className="size-3.5" /> },
+    { id: 'presentation', label: 'Presentation', icon: <Presentation className="size-3.5" /> },
+  ];
 
 export function DevicePermissionsSection() {
   const { t } = useTranslation();
@@ -224,24 +224,24 @@ export function DevicePermissionsSection() {
             <Table>
               <TableHeader className="bg-muted/40">
                 <TableRow>
-                  <TableHead className="px-4 py-2.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  <TableHead className="px-2 py-2.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                     {t('Device')}
                   </TableHead>
-                  <TableHead className="px-4 py-2.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  <TableHead className="px-2 py-2.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                     {t('Status')}
                   </TableHead>
-                  <TableHead className="px-4 py-2.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                    {t('Last seen')}
+                  <TableHead className="px-2 py-2.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground whitespace-nowrap" title={t('Last seen')}>
+                    {t('Last seen short')}
                   </TableHead>
                   {PERMISSION_FEATURES.map((feature) => (
                     <TableHead
                       key={feature.id}
-                      className="w-20 px-4 py-2.5 text-center text-xs font-semibold uppercase tracking-widest text-muted-foreground"
+                      className="w-16 px-2 py-2.5 text-center text-xs font-semibold uppercase tracking-widest text-muted-foreground"
                     >
                       {t(feature.label)}
                     </TableHead>
                   ))}
-                  <TableHead className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  <TableHead className="px-2 py-2.5 text-right text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                     {t('Actions')}
                   </TableHead>
                 </TableRow>
@@ -249,43 +249,45 @@ export function DevicePermissionsSection() {
               <TableBody>
                 {devices.map((device) => (
                   <TableRow key={device.device_id}>
-                    <TableCell className="px-4 py-3">
-                      <div className="font-medium">{device.device_name}</div>
-                      <div className="text-xs text-muted-foreground">
+                    <TableCell className="px-2 py-2.5">
+                      <div className="font-medium truncate max-w-45">{device.device_name}</div>
+                      <div className="text-xs text-muted-foreground truncate max-w-45">
                         {`${device.device_type} • ${device.os} • v${device.version}`}
                       </div>
                     </TableCell>
-                    <TableCell className="px-4 py-3">
+                    <TableCell className="px-2 py-2.5">
                       <div className="flex items-center gap-3">
                         <Switch
                           checked={device.is_active}
                           disabled={busyKey === `toggle:${device.device_id}`}
                           onCheckedChange={(checked) => handleToggleActive(device, checked)}
                         />
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-xs text-muted-foreground whitespace-nowrap">
                           {device.is_active ? t('Allowed') : t('Blocked')}
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="px-4 py-3 text-xs text-muted-foreground">
+                    <TableCell className="px-2 py-2.5 text-xs text-muted-foreground whitespace-nowrap">
                       {formatLastSeen(t, device.last_connected_at)}
                     </TableCell>
                     {PERMISSION_FEATURES.map((feature) => (
-                      <TableCell key={feature.id} className="px-4 py-3 text-center">
-                        <Checkbox
-                          checked={device.permissions[feature.id]}
-                          disabled={
-                            busyKey === `permission:${device.device_id}:${feature.id}` ||
-                            !device.is_active
-                          }
-                          onCheckedChange={(checked) =>
-                            handleTogglePermission(device, feature.id, checked === true)
-                          }
-                          aria-label={`${device.device_name} ${feature.label}`}
-                        />
+                      <TableCell key={feature.id} className="px-2 py-2.5 text-center align-middle">
+                        <div className="flex items-center justify-center">
+                          <Checkbox
+                            checked={device.permissions[feature.id]}
+                            disabled={
+                              busyKey === `permission:${device.device_id}:${feature.id}` ||
+                              !device.is_active
+                            }
+                            onCheckedChange={(checked) =>
+                              handleTogglePermission(device, feature.id, checked === true)
+                            }
+                            aria-label={`${device.device_name} ${feature.label}`}
+                          />
+                        </div>
                       </TableCell>
                     ))}
-                    <TableCell className="px-4 py-3 text-right">
+                    <TableCell className="px-2 py-2.5 text-right">
                       <Button
                         variant="ghost"
                         size="icon-sm"
@@ -313,8 +315,35 @@ function formatLastSeen(t: (key: string) => string, timestamp?: number | null) {
     return t('Never');
   }
 
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(timestamp * 1000);
+  const date = new Date(timestamp * 1000);
+  const now = Date.now();
+  const diffMs = now - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+
+  // Get locale from the i18n system - use document language or navigator as fallback
+  const locale = typeof document !== 'undefined' ? document.documentElement.lang :
+    typeof navigator !== 'undefined' ? navigator.language : 'pt-BR';
+
+  // Use Intl.RelativeTimeFormat for localized relative time (compact and localized)
+  if (diffMins < 1) {
+    return new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'narrow' }).format(0, 'second');
+  }
+  if (diffMins < 60) {
+    return new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'narrow' }).format(-diffMins, 'minute');
+  }
+  if (diffHours < 24) {
+    return new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'narrow' }).format(-diffHours, 'hour');
+  }
+  if (diffDays < 7) {
+    return new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'narrow' }).format(-diffDays, 'day');
+  }
+
+  // For older dates, use short localized date format
+  return new Intl.DateTimeFormat(locale, {
+    day: '2-digit',
+    month: '2-digit',
+    year: '2-digit',
+  }).format(date);
 }

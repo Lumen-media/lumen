@@ -44,12 +44,12 @@ import { useQueueStore } from '@/stores/queue-store';
 import { InputGroup, InputGroupAddon, InputGroupInput } from './ui/input-group';
 
 const mediaItems = [
-  { id: 'lyrics' as MediaType, label: 'Lyrics', icon: Music },
-  { id: 'video' as MediaType, label: 'Video', icon: Video },
-  { id: 'text' as MediaType, label: 'Text', icon: FileText },
-  { id: 'audio' as MediaType, label: 'Audio', icon: Headphones },
-  { id: 'image' as MediaType, label: 'Image', icon: ImageIcon },
-  { id: 'files' as MediaType, label: 'Files', icon: FolderOpen },
+  { id: 'lyrics' as MediaType, label: 'mediaType.lyrics', icon: Music },
+  { id: 'video' as MediaType, label: 'mediaType.video', icon: Video },
+  { id: 'text' as MediaType, label: 'mediaType.text', icon: FileText },
+  { id: 'audio' as MediaType, label: 'mediaType.audio', icon: Headphones },
+  { id: 'image' as MediaType, label: 'mediaType.image', icon: ImageIcon },
+  { id: 'files' as MediaType, label: 'mediaType.files', icon: FolderOpen },
 ];
 
 export function MediaPanel() {
@@ -70,9 +70,9 @@ export function MediaPanel() {
       await win.setFullscreen(true);
     } catch (err) {
       console.error('Failed to open presentation:', err);
-      toast.error('Failed to open presentation window');
+      toast.error(t('Failed to open presentation window'));
     }
-  }, []);
+  }, [t]);
 
   const activatePresentation = useCallback((filePath: string) => {
     selectPresentationPreview(filePath);
@@ -136,19 +136,19 @@ export function MediaPanel() {
       try {
         const listing = await fileManagementService.listFolder(activeMedia, folder.folder);
         if (listing.files.length === 0) {
-          toast.info('Folder has no files to queue');
+          toast.info(t('Folder has no files to queue'));
           return;
         }
         for (const file of listing.files) {
           await addToQueue(file);
         }
-        toast.success(`Added ${listing.files.length} file(s) to queue`);
+        toast.success(t('Added {{count}} file(s) to queue', { count: listing.files.length }));
       } catch (error) {
         console.error('Failed to add folder to queue:', error);
-        toast.error('Failed to add folder to queue');
+        toast.error(t('Failed to add folder to queue'));
       }
     },
-    [activeMedia, addToQueue]
+    [activeMedia, addToQueue, t]
   );
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -198,13 +198,13 @@ export function MediaPanel() {
         setIsInitialized(true);
       } catch (error) {
         console.error('Failed to initialize media folders:', error);
-        toast.error('Failed to initialize media folders');
+        toast.error(t('Failed to initialize media folders'));
         setIsInitialized(true);
       }
     };
 
     initializeFolders();
-  }, []);
+  }, [t]);
 
   const virtualizer = useVirtualizer({
     count: items.length,
@@ -224,30 +224,30 @@ export function MediaPanel() {
     setIsLoading(true);
     setError(null);
     const query = searchQuery.trim();
-    announce(query ? 'Searching...' : 'Loading files...');
+    announce(query ? t('Searching...') : t('Loading files...'));
 
     try {
       if (query) {
         const hits = await mediaDbService.searchFiles(activeMedia, query);
         setFiles(hits);
         setFolders([]);
-        announce(`Found ${hits.length} result${hits.length !== 1 ? 's' : ''}`);
+        announce(t('Found {{count}} result{{plural}}', { count: hits.length, plural: hits.length !== 1 ? 's' : '' }));
       } else {
         const listing = await fileManagementService.listFolder(activeMedia, currentFolder);
         setFolders(listing.folders);
         setFiles(listing.files);
-        announce(`Loaded ${listing.files.length} file${listing.files.length !== 1 ? 's' : ''}`);
+        announce(t('Loaded {{count}} file{{plural}}', { count: listing.files.length, plural: listing.files.length !== 1 ? 's' : '' }));
       }
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to load files';
+      const errorMessage = err instanceof Error ? err.message : t('Failed to load files');
       setError(errorMessage);
       console.error('Error loading files:', err);
-      toast.error('Failed to load files. Click retry to try again.');
-      announce('Failed to load files');
+      toast.error(t('Failed to load files. Click retry to try again.'));
+      announce(t('Failed to load files'));
     } finally {
       setIsLoading(false);
     }
-  }, [activeMedia, currentFolder, searchQuery, announce]);
+  }, [activeMedia, currentFolder, searchQuery, announce, t]);
 
   useEffect(() => {
     if (activeMedia && isInitialized) {
@@ -308,13 +308,13 @@ export function MediaPanel() {
     try {
       const { remove } = await import('@tauri-apps/plugin-fs');
       await remove(file.path);
-      toast.success(`${file.name} removed`);
+      toast.success(t('{{name}} removed', { name: file.name }));
       if (activeMedia) {
         loadFiles();
       }
     } catch (error) {
       console.error('Failed to delete file:', error);
-      toast.error('Failed to delete file');
+      toast.error(t('Failed to delete file'));
     }
   };
 
@@ -335,12 +335,12 @@ export function MediaPanel() {
       const listing = await fileManagementService.refreshFolder(activeMedia, currentFolder);
       setFolders(listing.folders);
       setFiles(listing.files);
-      toast.success('Folder synced', {
+      toast.success(t('Folder synced'), {
         id: 'sync',
       });
     } catch (err) {
       console.error('Failed to refresh folder:', err);
-      toast.error('Failed to refresh folder', {
+      toast.error(t('Failed to refresh folder'), {
         id: 'sync-error',
       });
     } finally {
@@ -376,7 +376,7 @@ export function MediaPanel() {
       }
 
       setIsLoading(true);
-      announce(`Uploading ${selectedPaths.length} file${selectedPaths.length !== 1 ? 's' : ''}...`);
+      announce(t('Uploading {{count}} file{{plural}}...', { count: selectedPaths.length, plural: selectedPaths.length !== 1 ? 's' : '' }));
 
       const uploadedFiles = await fileManagementService.uploadFiles(
         activeMedia,
@@ -386,15 +386,15 @@ export function MediaPanel() {
 
       await loadFiles();
 
-      const successMessage = `${uploadedFiles.length} file(s) added successfully`;
+      const successMessage = t('{{count}} file(s) added successfully', { count: uploadedFiles.length });
       toast.success(successMessage);
       announce(successMessage);
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to add files';
+      const errorMessage = err instanceof Error ? err.message : t('Failed to add files');
       setError(errorMessage);
       console.error('Error adding files:', err);
-      toast.error(`Failed to add files: ${errorMessage}`);
-      announce(`Failed to add files: ${errorMessage}`);
+      toast.error(t('Failed to add files: {{error}}', { error: errorMessage }));
+      announce(t('Failed to add files: {{error}}', { error: errorMessage }));
     } finally {
       setIsLoading(false);
     }
@@ -408,18 +408,20 @@ export function MediaPanel() {
     <>
       <Card
         className="w-full h-full p-4 flex flex-col gap-4"
-        aria-label="Media file management panel"
+        aria-label={t('Media file management panel')}
       >
         <div className="flex items-center gap-2">
           <InputGroup>
             <InputGroupInput
               placeholder={
-                activeMedia ? t(`Search ${currentItem?.label.toLowerCase()}...`) : t('Search...')
+                activeMedia
+                  ? t('Search {{label}}...', { label: currentItem ? t(currentItem.label) : '' })
+                  : t('Search...')
               }
               autoComplete={'off'}
               aria-label={
                 activeMedia
-                  ? `${t('Search')} ${currentItem?.label.toLowerCase()} ${t('files')}`
+                  ? t('Search {{label}} category', { label: currentItem ? t(currentItem.label) : '' })
                   : t('Search files')
               }
               role="searchbox"
@@ -442,7 +444,7 @@ export function MediaPanel() {
                 size="icon"
                 className="rounded-full"
                 onClick={activeMedia === 'lyrics' ? () => openLyricModal() : handleAddFiles}
-                aria-label={`Add files to ${currentItem?.label.toLowerCase()}`}
+                aria-label={t('Add files to {{label}}', { label: currentItem ? t(currentItem.label) : '' })}
                 disabled={isLoading}
               >
                 <Plus className="size-5" aria-hidden="true" />
@@ -515,7 +517,7 @@ export function MediaPanel() {
                 variant="ghost"
                 className="rounded-full"
                 onClick={handleRefresh}
-                aria-label={`Refresh ${currentItem.label.toLowerCase()} folder`}
+                aria-label={t('Refresh {{label}} folder', { label: t(currentItem.label) })}
                 disabled={isLoading}
               >
                 <RefreshCw
@@ -552,7 +554,7 @@ export function MediaPanel() {
                     onClick={handleRetry}
                     variant="outline"
                     size="sm"
-                    aria-label="Retry loading files"
+                    aria-label={t('Retry loading files')}
                   >
                     {t('Retry')}
                   </Button>
@@ -571,7 +573,7 @@ export function MediaPanel() {
                     onKeyDown: handleKeyDown,
                     tabIndex: 0,
                     role: 'listbox',
-                    'aria-label': `${currentItem?.label || 'Files'} list`,
+                    'aria-label': t('{{label}} list', { label: currentItem?.label || 'files' }),
                   }}
                 >
                   <div
@@ -642,7 +644,7 @@ export function MediaPanel() {
             </div>
           </>
         ) : (
-          <nav className="flex flex-col gap-1" aria-label="Media categories">
+          <nav className="flex flex-col gap-1" aria-label={t('Media categories')}>
             {mediaItems.map((item) => {
               const Icon = item.icon;
 
@@ -653,10 +655,10 @@ export function MediaPanel() {
                   className="justify-start p-5 px-3"
                   type="button"
                   variant="ghost"
-                  aria-label={`Open ${item.label} category`}
+                  aria-label={t('Open {{label}} category', { label: item.label })}
                 >
                   <Icon className="size-5 shrink-0" aria-hidden="true" />
-                  <span className="font-medium">{item.label}</span>
+                  <span className="font-medium">{t(item.label)}</span>
                 </Button>
               );
             })}

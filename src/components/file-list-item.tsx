@@ -175,7 +175,7 @@ export function FileListItem({
       await ipc('open_folder', { path: folderPath });
     } catch (error) {
       console.error('Failed to open folder:', error);
-      toast.error('Failed to open folder');
+      toast.error(t('Failed to open folder'));
     }
   };
 
@@ -200,36 +200,40 @@ export function FileListItem({
         !deps.nodeInstalled
       ) {
         await toast.promise(installDeps(), {
-          loading: 'Installing/updating download tools (includes Node.js)...',
-          success: 'Download tools ready',
-          error: 'Failed to install download tools',
+          loading: t('Installing/updating download tools (includes Node.js)...'),
+          success: t('Download tools ready'),
+          error: t('Failed to install download tools'),
         });
       }
 
-      const downloadToast = toast.loading('Starting download...');
+      const downloadToast = toast.loading(t('Starting download...'));
 
       await startDownload(file, 'best', {
         onComplete: () => {
           toast.dismiss(downloadToast);
-          toast.success(`Downloaded: ${file.title || file.name}`);
+          toast.success(t('Downloaded: {{name}}', { name: file.title || file.name }));
         },
         onError: (error) => {
           toast.dismiss(downloadToast);
           if (error.code === 'auth_required') {
             openCookiesDialog();
           } else {
-            toast.error(`Download failed: ${error.message}`);
+            toast.error(t('Download failed: {{error}}', { error: error.message }));
           }
         },
       });
 
-      toast.loading('Downloading...', { id: downloadToast });
+      toast.loading(t('Downloading...'), { id: downloadToast });
     } catch (error) {
-      toast.error(`Download failed: ${error instanceof Error ? error.message : String(error)}`);
+      toast.error(t('Download failed: {{error}}', { error: error instanceof Error ? error.message : String(error) }));
     }
   };
 
-  const fileDescription = `${file.name}, ${fileSizeLabel}, modified ${formatDate(file.modifiedAt)}`;
+  const fileDescription = t('{{name}}, {{size}}, modified {{date}}', {
+    name: file.name,
+    size: fileSizeLabel,
+    date: formatDate(file.modifiedAt),
+  });
 
   return (
     <ContextMenu>
@@ -257,7 +261,7 @@ export function FileListItem({
                 >
                   {file.originalUrl && (
                     <Badge variant="secondary" className="h-4 rounded px-1.5 text-[10px]">
-                      YouTube
+                      {t('YouTube')}
                     </Badge>
                   )}
                   {statusLabel && (
@@ -282,7 +286,7 @@ export function FileListItem({
                 const Icon = iconForMedia(mediaType, file.extension);
                 return <Icon className="h-4 w-4" aria-hidden="true" />;
               })()}
-              Open
+              {t('Open')}
             </ContextMenuItem>
             <ContextMenuSeparator />
           </>
@@ -292,13 +296,13 @@ export function FileListItem({
             {onPlayNext && (
               <ContextMenuItem onClick={() => onPlayNext(file)}>
                 <ListVideo className="h-4 w-4" aria-hidden="true" />
-                Play next
+                {t('Play next')}
               </ContextMenuItem>
             )}
             {onAddToQueue && (
               <ContextMenuItem onClick={() => onAddToQueue(file)}>
                 <ListPlus className="h-4 w-4" aria-hidden="true" />
-                Add to queue
+                {t('Add to queue')}
               </ContextMenuItem>
             )}
             <ContextMenuSeparator />
@@ -308,7 +312,7 @@ export function FileListItem({
           <>
             <ContextMenuItem onClick={() => onEdit(file)}>
               <Pencil className="h-4 w-4" aria-hidden="true" />
-              Edit
+              {t('Edit')}
             </ContextMenuItem>
             <ContextMenuSeparator />
           </>
@@ -316,7 +320,7 @@ export function FileListItem({
         {(!urlMedia || file.downloadStatus === 'downloaded') && (
           <ContextMenuItem onClick={handleOpenFolder}>
             <FolderOpen className="h-4 w-4" aria-hidden="true" />
-            Open folder
+            {t('Open folder')}
           </ContextMenuItem>
         )}
         {urlMedia &&
@@ -324,12 +328,12 @@ export function FileListItem({
           file.downloadStatus !== 'downloading' && (
             <ContextMenuItem onClick={handleDownload}>
               <Download className="h-4 w-4" aria-hidden="true" />
-              Download
+              {t('Download')}
             </ContextMenuItem>
           )}
         <ContextMenuItem onClick={handleDeleteClick} variant="destructive">
           <Trash2 className="h-4 w-4" aria-hidden="true" />
-          Delete
+          {t('Delete')}
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
