@@ -416,6 +416,29 @@ error reasons.
 
 ---
 
+## Unknown Events
+
+Events the server does not recognize are ignored — no reply frame is sent:
+
+- **Before auth**: dropped silently. Only `register` and `auth` are processed
+  while a socket is unauthenticated.
+- **After auth**: the event falls through the streaming, chat, queue and
+  presentation handlers into the audio-event fallback. Unknown audio event names
+  are logged to the desktop console only (`Received unknown event from <peer>`);
+  nothing is emitted and the client receives no response.
+
+Unknown events are not permission-gated (`map_event_permission` has no mapping
+for them), so they never trigger `permission_denied`.
+
+> **`sync_request` is not supported.** The companion mobile client sends
+> `{ "event": "sync_request" }` after `auth_ok` expecting an initial state
+> snapshot; the desktop ignores it (console log only). State reaches clients
+> through change-driven pushes instead — see
+> [websocket-access-api.md](websocket-access-api.md), "Sync Events Pushed To
+> Devices".
+
+---
+
 ## Internal vs External Scope
 
 - **Internal** (loopback) connections may send audio events, streaming
