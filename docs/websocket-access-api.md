@@ -350,6 +350,75 @@ number for media and a string for triggers. Reconcile by `id`, not by index.
 `player_tick` is an incremental re-anchor. `player_sync.playback.sent_at` is Unix
 **seconds**, while `player_tick.sent_at_ms` is Unix **milliseconds**.
 
+There is **no snapshot request mechanism**: no client event asks the desktop for
+current state, and `auth_ok` carries none. Pushes are **change-driven** — the
+desktop Zustand stores build each envelope and send it through the
+`broadcast_remote_event` command; Rust fans it out to sessions that pass the
+envelope's permission check (`broadcast_remote_event_inner`, sessions without
+the permission are skipped silently):
+
+| Envelope | Pushed when | Permission |
+|---|---|---|
+| `player_sync` | Player state changes (load, play/pause, seek, stop, next/previous, volume, mute, loop, lyric load/slide) — plus ~1s while playing | none |
+| `player_tick` | ~1s interval **only while playing** | `player` |
+| `queue_sync` | Queue mutations (debounced ~300 ms) | `player` |
+| `presentation_sync` | Slide/lyric changes and presentation actions | `presentation` |
+
+The Tauri event `device_authenticated` (emitted on `auth` success) is consumed
+only by the desktop Settings UI to refresh the pairing QR; it triggers no
+sync fan-out.
+
+#### Initial state / sync semantics
+
+Expected frame order after a successful `auth_ok`:
+
+1. `auth_ok` — identity only, no state.
+2. *(silence)* — nothing is pushed until a desktop state change occurs.
+3. Sync envelopes as they happen, filtered per session by the
+   `broadcast_remote_event` permission checks above.
+
+Consequences for a freshly connected or reconnecting client:
+
+- A client connecting while the desktop is **paused/idle** receives nothing: no
+  `player_sync`, no `player_tick` (the tick timer runs only while playing). Its
+  UI stays empty or stale until the next desktop change.
+- Reconnection has the same cold start as a first connect — no catch-up push.
+- Clients should show a "waiting for state" UI and reconcile on the first
+  snapshot; a long gap between frames means no change happened, not a
+  disconnect.
+- `player_sync`, `queue_sync` and `presentation_sync` are self-contained full
+  snapshots; `player_tick` is drift-correction only and must not be treated as
+  a snapshot. Time bases differ (`sent_at` seconds vs `sent_at_ms`
+  milliseconds).
+
+#### Proposal: `sync_request` (not implemented)
+
+A new client currently cannot ask "what is the state now?" — it must wait for a
+desktop change. The mobile client already assumes this event exists. Suggested
+contract:
+
+```json
+{ "event": "sync_request" }
+```
+
+Client-to-server, no payload fields. No permission required to send it; the
+reply is filtered by the session's existing permissions. The desktop would push
+to the requesting session only:
+
+- `player_sync` (+ `player_tick` if playing) — gated on `player`
+- `queue_sync` — gated on `player`
+- `presentation_sync` — gated on `presentation`
+
+Envelopes the session's permissions exclude are simply omitted. No error frame
+is defined for the proposal; today the event is ignored (logged only — see
+[websocket-client-events.md](websocket-client-events.md), "Unknown Events").
+
+Architecture note: snapshot assembly and fan-out live in the desktop stores
+today. Moving them into Rust (stores just calling the `broadcast_remote_event`
+API) would keep the contract in one place, make pushes visible to every remote
+feature (including `sync_request` above), and reduce the risk of new state
+changes forgetting to broadcast.
+
 ---
 
 ## Device Forget / Deactivation Flow
