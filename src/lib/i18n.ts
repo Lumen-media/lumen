@@ -27,6 +27,7 @@ const MINIMAL_FALLBACK_EN: Record<string, string> = {
   'No modules available': 'No modules available',
   'Skip for now': 'Skip for now',
   'Install selected': 'Install selected',
+  'Last seen short': 'Last',
 };
 
 const MINIMAL_FALLBACK_PT_BR: Record<string, string> = {
@@ -41,7 +42,7 @@ const MINIMAL_FALLBACK_PT_BR: Record<string, string> = {
   'Choose the modules you want to install. You can manage them anytime in Settings → Modules.':
     'Escolha os módulos que deseja instalar. Você pode gerenciá-los a qualquer momento em Configurações → Módulos.',
   Verified: 'Verificado',
-  Installed: 'Instalado',
+  Instalado: 'Instalado',
   Installing: 'Instalando',
   '{{count}} selected': '{{count}} selecionados',
   'Select all': 'Selecionar todos',
@@ -52,6 +53,7 @@ const MINIMAL_FALLBACK_PT_BR: Record<string, string> = {
   'No modules available': 'Nenhum módulo disponível',
   'Skip for now': 'Pular por enquanto',
   'Install selected': 'Instalar selecionados',
+  'Last seen short': 'Visto',
 };
 
 const BUNDLED_FALLBACK: Record<string, Record<string, string>> = {

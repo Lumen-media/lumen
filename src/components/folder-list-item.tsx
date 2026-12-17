@@ -10,6 +10,7 @@ import {
 import { ipc } from '@/lib/ipc';
 import { cn } from '@/lib/utils';
 import type { MediaFolder } from '@/services';
+import { useTranslation } from '@/lib/i18n';
 import { useDeleteFolderStore } from '@/stores/delete-folder-store';
 
 interface FolderListItemProps {
@@ -20,6 +21,7 @@ interface FolderListItemProps {
 }
 
 export function FolderListItem({ folder, isFocused, onClick, onAddToQueue }: FolderListItemProps) {
+  const { t } = useTranslation();
   const openDeleteDialog = useDeleteFolderStore((s) => s.openDeleteDialog);
 
   const handleDeleteClick = (e: React.MouseEvent) => {
@@ -43,7 +45,7 @@ export function FolderListItem({ folder, isFocused, onClick, onAddToQueue }: Fol
             variant="ghost"
             className={`w-full justify-start text-left p-3 h-auto ${isFocused ? 'ring-2 ring-ring' : ''}`}
             onClick={() => onClick(folder)}
-            aria-label={`Open folder ${folder.name}`}
+            aria-label={t('Open folder {{name}}', { name: folder.name })}
           >
             <div className="flex items-center gap-3 w-full min-w-0">
               <FolderOpen className="size-5 text-muted-foreground shrink-0" aria-hidden="true" />
@@ -55,7 +57,7 @@ export function FolderListItem({ folder, isFocused, onClick, onAddToQueue }: Fol
             size="icon"
             className={cn('rounded-full shrink-0', isFocused && 'ring-2 ring-ring')}
             onClick={handleDeleteClick}
-            aria-label={`Delete folder ${folder.name}`}
+            aria-label={t('Delete folder {{name}}', { name: folder.name })}
           >
             <Trash2 className="size-4" aria-hidden="true" />
           </Button>
@@ -64,26 +66,26 @@ export function FolderListItem({ folder, isFocused, onClick, onAddToQueue }: Fol
       <ContextMenuContent side="bottom">
         <ContextMenuItem onClick={() => onClick(folder)}>
           <FolderPlus className="h-4 w-4" aria-hidden="true" />
-          Open
+          {t('Open')}
         </ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem onClick={handleOpenFolder}>
           <ExternalLink className="h-4 w-4" aria-hidden="true" />
-          Open folder
+          {t('Open folder')}
         </ContextMenuItem>
         {onAddToQueue && (
           <>
             <ContextMenuSeparator />
             <ContextMenuItem onClick={() => onAddToQueue(folder)}>
               <ListPlus className="h-4 w-4" aria-hidden="true" />
-              Add to queue
+              {t('Add to queue')}
             </ContextMenuItem>
           </>
         )}
         <ContextMenuSeparator />
         <ContextMenuItem onClick={handleDeleteClick} variant="destructive">
           <Trash2 className="h-4 w-4" aria-hidden="true" />
-          Delete
+          {t('Delete')}
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
