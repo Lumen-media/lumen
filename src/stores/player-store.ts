@@ -29,6 +29,7 @@ interface PlayerStore {
   isLiveStream: boolean;
   isLoop: boolean;
   isScreenOpen: boolean;
+  autoAdvance: boolean;
   volume: number;
   isMuted: boolean;
   isPlaying: boolean;
@@ -49,6 +50,7 @@ interface PlayerStore {
   handlePrevious: () => void;
   handleNext: () => void;
   handleLoop: () => void;
+  setAutoAdvance: (value: boolean) => void;
   handleVolumeChange: (value: number[]) => void;
   handleVolumeCommit: (value: number[]) => void;
   handleMuteToggle: () => void;
@@ -193,6 +195,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
   isLiveStream: false,
   isLoop: false,
   isScreenOpen: false,
+  autoAdvance: false,
   volume: 100,
   isMuted: false,
   isPlaying: false,
@@ -279,11 +282,15 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     );
 
     const unlistenStop = listen<{ reason?: string }>('stop', (event) => {
+    const { autoAdvance } = get();
       const endedNaturally = event.payload?.reason === 'ended';
 
       saveSetting('last_time', '0').catch(() => {});
       void broadcastPlayerSync(get, 'stop');
       ipc('push_stream_blank').catch(() => {});
+
+      // Gate: only auto-advance if the toggle is enabled
+      if (!autoAdvance) return;
 
       const result = useQueueEntriesStore.getState().advanceQueue(get().currentFilePath);
       if (result.type === 'play') {
@@ -636,6 +643,11 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     void broadcastPlayerSync(get, 'set_loop');
   },
 
+  setAutoAdvance: (value: boolean) => {
+    saveSetting('auto_advance', String(value)).catch(() => {});
+    set({ autoAdvance: value });
+  },
+
   handleVolumeChange: (value) => {
     const v = value[0] ?? 100;
     set({ volume: v });
@@ -854,17 +866,25 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
 
   restoreLastMedia: async () => {
     try {
-      const [path, type, title, artist, duration, time, volume] = await Promise.all([
-        getSetting('last_media_path'),
-        getSetting('last_media_type'),
-        getSetting('last_title'),
-        getSetting('last_artist'),
-        getSetting('last_duration'),
-        getSetting('last_time'),
-        getSetting('last_volume'),
-      ]);
+      const [path, type, title, artist, duration, time, volume, autoAdvance] =
+        await Promise.all([
+          getSetting('last_media_path'),
+          getSetting('last_media_type'),
+          getSetting('last_title'),
+          getSetting('last_artist'),
+          getSetting('last_duration'),
+          getSetting('last_time'),
+          getSetting('last_volume'),
+          getSetting('auto_advance'),
+        ]);
 
-      if (!path) return;
+      if (!path) {
+        // Load autoAdvance on app start even if no media
+        if (autoAdvance !== undefined) {
+          set({ autoAdvance: autoAdvance === 'true' });
+        }
+        return;
+      }
 
       set({
         restoredFilePath: path,
@@ -876,6 +896,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
         localDuration: duration ? Number(duration) : 0,
         localTime: time ? Number(time) : 0,
         volume: volume ? Number(volume) : 100,
+        autoAdvance: autoAdvance !== undefined ? autoAdvance === 'true' : false,
       });
     } catch {}
   },
