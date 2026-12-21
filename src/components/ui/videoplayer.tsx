@@ -7,6 +7,7 @@ import ReactPlayer from 'react-player';
 import { formatTime } from '@/lib/format';
 import { createStreamSocket } from '@/lib/stream-socket';
 import { cn } from '@/lib/utils';
+import { getSetting, saveSetting } from '@/services/db';
 import { lumenUrl } from '@/services/lumen-url';
 import { urlMediaService } from '@/services/url-media-service';
 import { getMediaTypeFromPath } from '@/stores/player-store';
@@ -40,6 +41,24 @@ const YOUTUBE_CONFIG = {
   cc_load_policy: 0 as const,
   vq: 'highres',
 };
+
+// Map display names used in the dropdown (e.g. '1080p') to YouTube internal levels.
+const DISPLAY_TO_INTERNAL: Record<string, string> = {
+  '2160p': 'hd2160',
+  '1440p': 'hd1440',
+  '1080p': 'hd1080',
+  '720p': 'hd720',
+  '480p': 'large',
+  '360p': 'medium',
+};
+
+function normalizeYouTubeQuality(quality: string): string | null {
+  if (YOUTUBE_QUALITY_RANK.includes(quality)) return quality;
+  const mapped = DISPLAY_TO_INTERNAL[quality];
+  if (mapped !== undefined) return mapped;
+  // Unknown format — fall back gracefully to the raw value.
+  return quality;
+}
 
 const guardedYouTubeApis = new WeakSet<YouTubePlayerApi>();
 
@@ -80,6 +99,8 @@ export type VideoplayerProps = {
   interactive?: boolean;
   onPlayingChange?: (playing: boolean) => void;
 };
+
+const QUALITY_KEY = 'youtube_quality';
 
 export const Videoplayer = ({
   className,
@@ -130,6 +151,8 @@ export const Videoplayer = ({
   const [isLooping, setIsLooping] = useState(false);
   const [activeUrl, setActiveUrl] = useState(url ?? '');
 
+  const [qualityPreference, setQualityPreference] = useState<'Auto' | string>('Auto');
+
   useEffect(() => {
     setPlaying(autoplay);
   }, [autoplay]);
@@ -167,11 +190,14 @@ export const Videoplayer = ({
       if (qualityApplied || qualityAttempts >= 60) return;
       qualityAttempts++;
 
-      const best = bestYouTubeQuality(api);
-      if (!best) return;
+      // Auto → picks the best available level; fixed preference → keep the
+      // user-chosen quality across videos instead of always forcing "best".
+      const target =
+        qualityPreference === 'Auto' ? bestYouTubeQuality(api) : normalizeYouTubeQuality(qualityPreference);
+      if (!target) return;
 
-      api.setPlaybackQualityRange?.(best, best);
-      api.setPlaybackQuality?.(best);
+      api.setPlaybackQualityRange?.(target, target);
+      api.setPlaybackQuality?.(target);
       qualityApplied = true;
     };
 
@@ -182,7 +208,56 @@ export const Videoplayer = ({
       cancelled = true;
       window.clearInterval(interval);
     };
-  }, [activeUrl]);
+  }, [activeUrl, qualityPreference]);
+
+  useEffect(() => {
+    let mounted = true;
+    let lastApplied: string | null = null;
+
+    const loadPreference = async () => {
+      const saved = await getSetting(QUALITY_KEY).catch(() => null);
+      const normalized = normalizeYouTubeQuality(saved ?? 'Auto');
+      if (mounted && normalized) setQualityPreference(normalized === 'auto' ? 'Auto' : normalized);
+    };
+    loadPreference();
+
+    const registered: Array<() => void> = [];
+    Promise.all([
+      listen<{ quality: string }>('set-quality', (event) => {
+        if (!mounted) return;
+        const next = normalizeYouTubeQuality(event.payload.quality);
+        if (!next) return;
+        setQualityPreference(next === 'auto' ? 'Auto' : next);
+        saveSetting(QUALITY_KEY, next === 'auto' ? 'Auto' : next).catch(() => {});
+        lastApplied = next === 'auto' ? 'Auto' : next;
+      }),
+    ]).then((fns) => {
+      if (mounted) registered.push(...fns);
+      else fns.forEach((f) => f());
+    });
+
+    // Re-apply preference when a fixed quality is set but the API is not ready yet
+    const flushInterval = window.setInterval(() => {
+      if (!mounted) return;
+      if (qualityPreference !== 'Auto' && qualityPreference !== lastApplied) {
+        const api = (playerRef.current as YouTubeVideoElement | null)?.api;
+        if (!api) return;
+        const target = normalizeYouTubeQuality(qualityPreference);
+        if (!target) return;
+        try {
+          api.setPlaybackQualityRange?.(target, target);
+          api.setPlaybackQuality?.(target);
+        } catch {}
+        lastApplied = qualityPreference;
+      }
+    }, 1000);
+
+    return () => {
+      mounted = false;
+      registered.forEach((f) => f());
+      window.clearInterval(flushInterval);
+    };
+  }, [qualityPreference]);
 
   const handlePlayPause = useCallback(() => {
     if (playingRef.current && wsRef.current?.readyState === WebSocket.OPEN) {

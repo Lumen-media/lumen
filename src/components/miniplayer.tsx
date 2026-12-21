@@ -1,21 +1,36 @@
 import {
+  CheckIcon,
   LucideMonitorOff,
   LucideMonitorPlay,
   LucidePause,
   LucidePlay,
   LucideRepeat,
+  LucideSettings,
   LucideSkipBack,
   LucideSkipForward,
   LucideSquare,
   LucideVolume2,
   LucideVolumeX,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { emit } from '@tauri-apps/api/event';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { Slider } from '@/components/ui/slider';
 import { formatTime } from '@/lib/format';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { getSetting, saveSetting } from '@/services/db';
+import { urlMediaService } from '@/services/url-media-service';
 import { mediaDbService } from '@/services/media-db-service';
 import { usePlayerStore } from '@/stores/player-store';
 import { useQueueStore } from '@/stores/queue-store';
@@ -27,6 +42,27 @@ interface MiniPlayerProps {
 export function MiniPlayer({ className }: MiniPlayerProps) {
   const player = usePlayerStore();
   const queue = useQueueStore();
+  const { t } = useTranslation();
+  const [youtubeQuality, setYouTubeQuality] = useState<string>('Auto');
+
+  // Derive isYouTube: video type AND valid YouTube URL
+  const isYouTube = player.localMediaType === 'video' && urlMediaService.parseYouTubeUrl(player.currentFilePath ?? '') !== null;
+
+  // Load saved YouTube quality preference
+  useEffect(() => {
+    if (!isYouTube) return;
+    getSetting('youtube_quality')
+      .then((saved) => {
+        if (saved) setYouTubeQuality(saved);
+      })
+      .catch(() => {});
+  }, [isYouTube]);
+
+  const handleQualitySelect = async (quality: string) => {
+    setYouTubeQuality(quality);
+    await saveSetting('youtube_quality', quality);
+    emit('set-quality', { quality }).catch(() => {});
+  };
 
   useEffect(() => {
     const cleanupWs = player.initWs();
@@ -217,6 +253,38 @@ export function MiniPlayer({ className }: MiniPlayerProps) {
           >
             <LucideRepeat className="size-4" />
           </Button>
+
+          {isYouTube && (
+            <DropdownMenu>
+              <DropdownMenuTrigger>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className={iconBtn}
+                  aria-label={t('Quality')}
+                >
+                  <LucideSettings className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>{t('Quality')}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {['Auto', '2160p', '1440p', '1080p', '720p', '480p', '360p'].map((quality) => (
+                    <DropdownMenuItem
+                      key={quality}
+                      onClick={() => handleQualitySelect(quality)}
+                      className="justify-between"
+                    >
+                      {quality}
+                      {youtubeQuality === quality && <CheckIcon className="size-4" />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
 
         <HoverCard>
