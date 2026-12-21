@@ -814,6 +814,7 @@ pub async fn store_update_installed(app: AppHandle) -> Result<Vec<StoreModuleUpd
     };
 
     if installed.is_empty() {
+        log::info!("No store modules installed; skipping updates");
         return Ok(Vec::new());
     }
 
@@ -836,6 +837,7 @@ pub async fn store_update_installed(app: AppHandle) -> Result<Vec<StoreModuleUpd
             .find(|m| m.id == entry.id && m.status == "approved")
             .cloned()
         else {
+            log::info!("No approved catalog entry for {}", entry.id);
             continue;
         };
 
@@ -852,8 +854,10 @@ pub async fn store_update_installed(app: AppHandle) -> Result<Vec<StoreModuleUpd
 
         let latest = release.tag_name.trim_start_matches(['v', 'V']);
         if !is_newer_version(latest, &entry.version) {
+            log::debug!("No update needed for {} (current: {})", entry.id, entry.version);
             continue;
         }
+        log::info!("Found newer version for {}: {} → {}", entry.id, entry.version, latest);
 
         let Some(asset) = resolve_pack_asset(&catalog_entry.id, &release.tag_name, &release.assets)
         else {
@@ -941,6 +945,7 @@ pub async fn store_update_installed(app: AppHandle) -> Result<Vec<StoreModuleUpd
         let _ = fs::remove_file(&pack);
 
         if let Some(module) = installed_module {
+            log::info!("Successfully updated {} to {}", entry.id, module.manifest.version);
             updates.push(StoreModuleUpdate {
                 previous_version: entry.version,
                 module,
