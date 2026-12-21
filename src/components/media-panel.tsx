@@ -253,17 +253,17 @@ export function MediaPanel() {
     if (activeMedia && isInitialized) {
       loadFiles();
     }
-  }, [activeMedia, isInitialized, loadFiles]);
+  }, [activeMedia, isInitialized]);
 
   useEffect(() => {
     const onFilesChanged = () => {
-      if (activeMedia) {
+      if (activeMedia && !isLoading) {
         loadFiles();
       }
     };
     window.addEventListener('lumen:media-files-changed', onFilesChanged);
     return () => window.removeEventListener('lumen:media-files-changed', onFilesChanged);
-  }, [activeMedia, loadFiles]);
+  }, [activeMedia, isInitialized]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (!activeMedia || items.length === 0) return;
