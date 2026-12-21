@@ -79,6 +79,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsIndicator, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDuration } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
@@ -211,6 +212,8 @@ function QueueTab({
   onPlay: (item: QueueItem) => void;
 }) {
   const { t } = useTranslation();
+  const autoAdvance = usePlayerStore((s) => s.autoAdvance);
+  const setAutoAdvance = usePlayerStore((s) => s.setAutoAdvance);
   const currentFilePath = usePlayerStore((s) => s.currentFilePath);
   const triggerSpecsMap = useModuleStore((s) => s.queueTriggerSpecs);
   const triggerSpecs = Array.from(triggerSpecsMap.values());
@@ -343,6 +346,16 @@ function QueueTab({
         <ContextMenuTrigger className="flex flex-col h-full flex-1 min-h-0">
           <div ref={setQueueDropRef} className="flex-1 min-h-0">
             <ScrollArea className="h-full">
+              <div className="px-3 py-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">{t('Auto-advance')}</span>
+                  <Switch
+                    size="sm"
+                    checked={autoAdvance}
+                    onCheckedChange={setAutoAdvance}
+                  />
+                </div>
+              </div>
               <DndContext
                 sensors={sensors}
                 collisionDetection={closestCenter}
