@@ -12,6 +12,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  Empty,
+  EmptyContent,
+  EmptyHeader,
+} from '@/components/ui/empty';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Select,
@@ -23,7 +28,9 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { useTranslation } from '@/lib/i18n';
 import { useAppUpdateStore } from '@/stores/app-update-store';
-import { useReleaseNotesStore } from '@/stores/release-notes-store';
+import {
+  useReleaseNotesStore,
+} from '@/stores/release-notes-store';
 
 function formatDate(dateString: string | null): string {
   if (!dateString) return '';
@@ -171,13 +178,20 @@ export function ReleaseNotesDialog() {
           {loading && releaseNotes.length === 0 ? (
             <ReleaseNotesSkeleton />
           ) : error && releaseNotes.length === 0 ? (
-            <div className="py-8 text-center text-sm text-destructive">
-              <p>{t('Failed to load release notes')}</p>
-              <p className="mt-1 text-xs opacity-80">{error}</p>
-              <Button variant="outline" size="sm" onClick={fetchReleaseNotes} className="mt-4">
-                {t('Retry')}
-              </Button>
-            </div>
+            <Empty>
+              <EmptyHeader>
+                {error === 'rateLimit' && <span>{t('Too many requests. Please try again later.')}</span>}
+                {error === 'tooLarge' && <span>{t('The server response was too large to load.')}</span>}
+                {error === 'notFound' && <span>{t('No release notes found.')}</span>}
+                {error === 'offline' && <span>{t('You appear to be offline. Check your connection and try again.')}</span>}
+                {error === 'generic' && <span>{t('Something went wrong while loading release notes.')}</span>}
+              </EmptyHeader>
+              <EmptyContent>
+                <Button variant="outline" size="sm" onClick={fetchReleaseNotes}>
+                  {t('Retry')}
+                </Button>
+              </EmptyContent>
+            </Empty>
           ) : selectedNote ? (
             <div className="space-y-6">
               <div className="flex items-start justify-between gap-4">
