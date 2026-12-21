@@ -42,7 +42,6 @@ const YOUTUBE_CONFIG = {
   vq: 'highres',
 };
 
-// Map display names used in the dropdown (e.g. '1080p') to YouTube internal levels.
 const DISPLAY_TO_INTERNAL: Record<string, string> = {
   '2160p': 'hd2160',
   '1440p': 'hd1440',
@@ -65,7 +64,7 @@ const guardedYouTubeApis = new WeakSet<YouTubePlayerApi>();
 function disableYouTubeCaptions(api: YouTubePlayerApi) {
   try {
     api.setOption?.('captions', 'track', {});
-  } catch {}
+  } catch { }
 }
 
 function guardYouTubePlayer(api: YouTubePlayerApi) {
@@ -228,15 +227,17 @@ export const Videoplayer = ({
         const next = normalizeYouTubeQuality(event.payload.quality);
         if (!next) return;
         setQualityPreference(next === 'auto' ? 'Auto' : next);
-        saveSetting(QUALITY_KEY, next === 'auto' ? 'Auto' : next).catch(() => {});
+        saveSetting(QUALITY_KEY, next === 'auto' ? 'Auto' : next).catch(() => { });
         lastApplied = next === 'auto' ? 'Auto' : next;
       }),
     ]).then((fns) => {
       if (mounted) registered.push(...fns);
-      else fns.forEach((f) => f());
+      else
+        fns.forEach((f) => {
+          f();
+        });
     });
 
-    // Re-apply preference when a fixed quality is set but the API is not ready yet
     const flushInterval = window.setInterval(() => {
       if (!mounted) return;
       if (qualityPreference !== 'Auto' && qualityPreference !== lastApplied) {
@@ -247,14 +248,16 @@ export const Videoplayer = ({
         try {
           api.setPlaybackQualityRange?.(target, target);
           api.setPlaybackQuality?.(target);
-        } catch {}
+        } catch { }
         lastApplied = qualityPreference;
       }
     }, 1000);
 
     return () => {
       mounted = false;
-      registered.forEach((f) => f());
+      registered.forEach((f) => {
+        f();
+      });
       window.clearInterval(flushInterval);
     };
   }, [qualityPreference]);
@@ -473,7 +476,7 @@ export const Videoplayer = ({
         }}
         onError={() => {
           if (currentFilePath.current && urlMediaService.parseYouTubeUrl(currentFilePath.current)) {
-            emit('video-playback-error').catch(() => {});
+            emit('video-playback-error').catch(() => { });
           }
         }}
         loop={isLooping}

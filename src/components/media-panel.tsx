@@ -249,21 +249,24 @@ export function MediaPanel() {
     }
   }, [activeMedia, currentFolder, searchQuery, announce, t]);
 
+  const loadFilesRef = useRef(loadFiles);
+  loadFilesRef.current = loadFiles;
+
   useEffect(() => {
     if (activeMedia && isInitialized) {
-      loadFiles();
+      void loadFilesRef.current();
     }
-  }, [activeMedia, isInitialized]);
+  }, [activeMedia, isInitialized, currentFolder, searchQuery]);
 
   useEffect(() => {
     const onFilesChanged = () => {
-      if (activeMedia && !isLoading) {
-        loadFiles();
+      if (activeMedia && isInitialized && !isLoading) {
+        void loadFilesRef.current();
       }
     };
     window.addEventListener('lumen:media-files-changed', onFilesChanged);
     return () => window.removeEventListener('lumen:media-files-changed', onFilesChanged);
-  }, [activeMedia, isInitialized]);
+  }, [activeMedia, isInitialized, isLoading]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (!activeMedia || items.length === 0) return;
@@ -467,7 +470,7 @@ export function MediaPanel() {
                   <ArrowLeft className="size-5" aria-hidden="true" />
                 </Button>
                 <h2 id="media-type-heading" className="sr-only">
-                  {currentItem.label}
+                  {t(currentItem.label)}
                 </h2>
                 <nav
                   className="flex items-center gap-1 min-w-0 overflow-hidden text-sm"
@@ -482,7 +485,7 @@ export function MediaPanel() {
                     }}
                     className="font-semibold whitespace-nowrap hover:underline"
                   >
-                    {currentItem.label}
+                    {t(currentItem.label)}
                   </button>
                   {folderSegments.map((segment, index) => {
                     const path = folderSegments.slice(0, index + 1).join('/');
@@ -655,7 +658,7 @@ export function MediaPanel() {
                   className="justify-start p-5 px-3"
                   type="button"
                   variant="ghost"
-                  aria-label={t('Open {{label}} category', { label: item.label })}
+                  aria-label={t('Open {{label}} category', { label: t(item.label) })}
                 >
                   <Icon className="size-5 shrink-0" aria-hidden="true" />
                   <span className="font-medium">{t(item.label)}</span>

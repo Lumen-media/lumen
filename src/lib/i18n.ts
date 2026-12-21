@@ -1,8 +1,8 @@
 import { listen } from '@tauri-apps/api/event';
 import { appDataDir, join } from '@tauri-apps/api/path';
 import { readDir, readTextFile } from '@tauri-apps/plugin-fs';
-import { create } from 'zustand';
 import { useCallback } from 'react';
+import { create } from 'zustand';
 import { localesService } from '@/services/locales-service';
 
 const MINIMAL_FALLBACK_EN: Record<string, string> = {

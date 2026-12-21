@@ -1,3 +1,4 @@
+import { emit } from '@tauri-apps/api/event';
 import {
   CheckIcon,
   LucideMonitorOff,
@@ -13,7 +14,7 @@ import {
   LucideVolumeX,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { emit } from '@tauri-apps/api/event';
+import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,15 +24,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Button } from '@/components/ui/button';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { Slider } from '@/components/ui/slider';
 import { formatTime } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { getSetting, saveSetting } from '@/services/db';
-import { urlMediaService } from '@/services/url-media-service';
 import { mediaDbService } from '@/services/media-db-service';
+import { urlMediaService } from '@/services/url-media-service';
 import { usePlayerStore } from '@/stores/player-store';
 import { useQueueStore } from '@/stores/queue-store';
 
