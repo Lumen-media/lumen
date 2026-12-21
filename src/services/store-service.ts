@@ -1,4 +1,5 @@
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { toast } from 'sonner';
 import { ipc } from '@/lib/ipc';
 import { loadModule, unloadModule } from '@/modules/injector';
 import { useModuleStore } from '@/modules/store';
@@ -198,6 +199,7 @@ export async function autoUpdateInstalledModules(): Promise<void> {
     updates = await storeService.updateInstalledModules();
   } catch (error) {
     console.error('[modules] startup update check failed:', error);
+    toast.error('Failed to check for module updates. Please check your network connection.', { duration: Infinity });
     return;
   }
 
@@ -223,6 +225,7 @@ export async function autoUpdateInstalledModules(): Promise<void> {
       await loadModule(manifest);
     } catch (error) {
       console.error(`[modules] failed to reload ${manifest.id} after updating:`, error);
+      toast.error(`Failed to reload module ${manifest.id} after update. Please check logs for details.`, { duration: Infinity });
     }
   }
 }
