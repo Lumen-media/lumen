@@ -13,11 +13,11 @@ Lumen now supports adding YouTube playlists to both the playback queue and the m
 - Auto-refreshes queue UI after insertion
 
 ### Media Library (Virtual Folders)
-- Playlist becomes a virtual folder at path `youtube-playlists/{playlist_id}`
+- Playlist becomes a virtual folder at root level with sanitized playlist title as folder name (or custom `folderName` if provided)
 - Videos appear inside the folder as individual media items
 - **Optimized**: Single `yt-dlp` call + batch insert in one transaction (no per-video oEmbed calls)
 - Progress events: `playlist-expansion-started`, `playlist-expansion-progress`, `playlist-expansion-complete`, `playlist-expansion-error`
-- "Open folder" context menu item is **hidden** for virtual folders (no real filesystem path)
+- Virtual folders have no physical filesystem directory, so "Open folder" and "Delete" context menu items are **hidden**
 
 ## Architecture
 
@@ -109,10 +109,11 @@ The flat playlist provides all needed metadata directly:
 
 ### Virtual Folder Convention
 
-- Path: `youtube-playlists/{playlist_id}`
-- No real filesystem directory exists
+- Path: sanitized playlist title at root level (e.g., "My Playlist") unless explicit `folderName` provided
+- No real filesystem directory exists (virtual folders are database-only)
 - Folder icon shows playlist badge
-- Context menu "Open folder" is disabled for these paths
+- Context menu "Open folder" is **hidden** for virtual folders (no real filesystem path)
+- Context menu "Delete" is **hidden** for virtual folders
 
 ### Progress Events (Frontend)
 

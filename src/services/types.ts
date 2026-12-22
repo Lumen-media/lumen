@@ -41,6 +41,15 @@ export interface MediaFolder {
   absolutePath: string;
 }
 
+/**
+ * Returns true if the folder is a virtual folder (no physical filesystem directory).
+ * Virtual folders include YouTube playlist folders that are stored in the database
+ * but don't exist on disk.
+ */
+export function isVirtualFolder(folder: MediaFolder): boolean {
+  return folder.folder.startsWith('youtube-playlists/') || !folder.absolutePath;
+}
+
 export interface MediaPoolListing {
   folders: MediaFolder[];
   files: FileInfo[];

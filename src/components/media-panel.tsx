@@ -31,6 +31,7 @@ import {
   type FileInfo,
   fileInitService,
   fileManagementService,
+  isVirtualFolder,
   type MediaFolder,
   type MediaType,
   mediaDbService,
@@ -345,7 +346,9 @@ export function MediaPanel() {
         if (focusedIndex >= 0) {
           const focused = items[focusedIndex];
           if (focused.kind === 'folder') {
-            useDeleteFolderStore.getState().openDeleteDialog(focused.folder);
+            if (!isVirtualFolder(focused.folder)) {
+              useDeleteFolderStore.getState().openDeleteDialog(focused.folder);
+            }
           } else {
             handleDeleteFile(focused.file);
           }
