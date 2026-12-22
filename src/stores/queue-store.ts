@@ -99,12 +99,21 @@ export const useQueueStore = create<QueueStore>((set, get) => ({
   },
 
   addPlaylistToQueue: async (playlistUrl) => {
-    const addedCount = await queueDbService.addPlaylistUrlToQueue(playlistUrl);
-    toast.success(`${addedCount} videos added to queue`);
-    // Refresh queue to show the new items
-    const items = await queueDbService.loadQueue();
-    set({ queue: items.map((item) => ({ id: item.id, file: item, played: item.played })) });
-    return addedCount;
+    const promise = (async () => {
+      const addedCount = await queueDbService.addPlaylistUrlToQueue(playlistUrl);
+      // Refresh queue to show the new items
+      const items = await queueDbService.loadQueue();
+      set({ queue: items.map((item) => ({ id: item.id, file: item, played: item.played })) });
+      return addedCount;
+    })();
+
+    toast.promise(promise, {
+      loading: 'Adding playlist to queue...',
+      success: (addedCount) => `${addedCount} videos added to queue`,
+      error: 'Failed to add playlist to queue',
+    });
+
+    return promise;
   },
 
   removeFromQueue: async (id) => {
