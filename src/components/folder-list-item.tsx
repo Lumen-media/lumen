@@ -30,6 +30,10 @@ export function FolderListItem({ folder, isFocused, onClick, onAddToQueue }: Fol
   };
 
   const handleOpenFolder = async () => {
+    // Don't try to open folders that don't exist on disk (e.g., virtual playlist folders)
+    if (!folder.absolutePath) {
+      return;
+    }
     try {
       await ipc('open_folder', { path: folder.absolutePath });
     } catch (error) {
@@ -69,10 +73,17 @@ export function FolderListItem({ folder, isFocused, onClick, onAddToQueue }: Fol
           {t('Open')}
         </ContextMenuItem>
         <ContextMenuSeparator />
-        <ContextMenuItem onClick={handleOpenFolder}>
-          <ExternalLink className="h-4 w-4" aria-hidden="true" />
-          {t('Open folder')}
-        </ContextMenuItem>
+        {folder.absolutePath ? (
+          <ContextMenuItem onClick={handleOpenFolder}>
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            {t('Open folder')}
+          </ContextMenuItem>
+        ) : (
+          <ContextMenuItem disabled>
+            <ExternalLink className="h-4 w-4" aria-hidden="true" opacity={0.3} />
+            <span className="opacity-50">{t('Virtual folder (no physical path)')}</span>
+          </ContextMenuItem>
+        )}
         {onAddToQueue && (
           <>
             <ContextMenuSeparator />

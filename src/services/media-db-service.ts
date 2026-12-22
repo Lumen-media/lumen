@@ -197,6 +197,13 @@ class MediaDbService {
     return toFileInfo(raw);
   }
 
+  async insertPlaylist(
+    playlistUrl: string,
+    folderName?: string
+  ): Promise<{ addedCount: number; folder: string }> {
+    return ipc('media_insert_playlist', { playlistUrl, folderName: folderName ?? null });
+  }
+
   async search(
     query: string,
     opts: { mediaType?: MediaType; fullContent?: boolean; limit?: number } = {}

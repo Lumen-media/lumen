@@ -18,6 +18,7 @@ interface QueueStore {
   playNext: (file: FileInfo) => Promise<void>;
   addUrlToQueue: (url: string, duration?: number) => Promise<number | undefined>;
   playUrlNext: (url: string, duration?: number) => Promise<void>;
+  addPlaylistToQueue: (playlistUrl: string) => Promise<number | undefined>;
   removeFromQueue: (id: number) => Promise<void>;
   markPlayed: (id: number) => Promise<void>;
   togglePlayed: (id: number) => Promise<void>;
@@ -95,6 +96,15 @@ export const useQueueStore = create<QueueStore>((set, get) => ({
 
     const id = await queueDbService.playNext(file);
     set((s) => ({ queue: [{ id, file, played: false }, ...s.queue] }));
+  },
+
+  addPlaylistToQueue: async (playlistUrl) => {
+    const addedCount = await queueDbService.addPlaylistUrlToQueue(playlistUrl);
+    toast.success(`${addedCount} videos added to queue`);
+    // Refresh queue to show the new items
+    const items = await queueDbService.loadQueue();
+    set({ queue: items.map((item) => ({ id: item.id, file: item, played: item.played })) });
+    return addedCount;
   },
 
   removeFromQueue: async (id) => {
@@ -314,3 +324,10 @@ useQueueStore.subscribe((state, previous) => {
     broadcastQueueSync();
   }
 });
+
+// Listen for queue changes from Rust (e.g., playlist expansion)
+if (typeof window !== 'undefined') {
+  window.addEventListener('queue-changed', () => {
+    useQueueStore.getState().loadFromDb();
+  });
+}

@@ -166,6 +166,14 @@ export function createQueueHostAPI(): QueueHostAPI {
       store.setEntries([...store.entries, entry]);
     },
     async addUrl(input) {
+      // Playlists: the module sends only the playlist URL/ID — the host
+      // expands it (yt-dlp) and enqueues the videos one by one.
+      const playlistUrl = input.playlistUrl ?? (input.playlistId ? `https://www.youtube.com/playlist?list=${input.playlistId}` : undefined);
+      if (playlistUrl) {
+        await useQueueStore.getState().addPlaylistToQueue(playlistUrl);
+        return;
+      }
+      if (!input.url) return;
       if (input.position === 'next') {
         await useQueueStore.getState().playUrlNext(input.url, input.duration);
         return;

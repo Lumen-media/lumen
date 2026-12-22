@@ -389,7 +389,15 @@ export interface QueueHostAPI {
   /** Replays a trigger by id. This is the auto-advance entry point. */
   addTrigger(triggerId: string, config: unknown): void;
   /** Adds a supported URL (currently YouTube video URLs only) to the queue. */
-  addUrl(input: { url: string; position?: 'end' | 'next'; duration?: number }): Promise<void>;
+  addUrl(input: {
+    url?: string;
+    /** YouTube playlist URL. The host expands it into individual queue items. */
+    playlistUrl?: string;
+    /** Alternative to `playlistUrl`: a bare YouTube playlist ID. */
+    playlistId?: string;
+    position?: 'end' | 'next';
+    duration?: number;
+  }): Promise<void>;
 }
 
 /** Media kinds the library indexes. */

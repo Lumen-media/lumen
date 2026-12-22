@@ -15,13 +15,16 @@
 //! and update metadata. [`QueueStore`] wraps the shared SQLite connection in
 //! a `tokio::sync::Mutex`.
 
-use rusqlite::{params, Connection, OptionalExtension, Row};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
-use tauri::State;
+use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::Mutex;
 
+use crate::download::dependencies as deps;
+use crate::download::dependencies::ytdlp_binary_name;
 use crate::remote;
-use crate::url_media::{canonicalize_youtube_url, resolve_youtube};
+use crate::url_media::canonicalize_youtube_url;
+use crate::url_media::resolve_youtube;
 
 const QUEUE_TABLE: &str = "CREATE TABLE IF NOT EXISTS queue (
         id               INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -935,4 +938,121 @@ pub async fn queue_update_metadata(
     conn.execute(&query, refs.as_slice())
         .map_err(|e| e.to_string())?;
     Ok(())
+}
+
+/// Tauri command: expands a YouTube playlist and adds all videos to the queue.
+///
+/// Downloads playlist info with yt-dlp, resolves each video URL to metadata,
+/// and inserts entries one by one. Returns the count of added items.
+///
+/// # Examples
+///
+/// ```js
+/// const count = await invoke("queue_add_playlist_url_to_queue", {
+///   playlistUrl: "https://youtube.com/playlist?list=...",
+/// });
+/// ```
+///
+/// # Errors
+///
+/// Returns an error string when yt-dlp fails or a SQLite error occurs.
+#[tauri::command]
+pub async fn queue_add_playlist_url_to_queue(
+    app: AppHandle,
+    store: State<'_, QueueStore>,
+    playlist_url: String,
+) -> Result<usize, String> {
+    let deps = deps::tools_dir(&app)?;
+    let yt_dlp_path = deps.join(ytdlp_binary_name());
+
+    let output = tokio::process::Command::new(yt_dlp_path)
+        .args(["--flat-playlist", "-J", &playlist_url])
+        .output()
+        .await
+        .map_err(|e| format!("Failed to run yt-dlp: {}", e))?;
+
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("yt-dlp error: {}", stderr));
+    }
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let json: serde_json::Value = serde_json::from_str(&stdout)
+        .map_err(|e| format!("Failed to parse yt-dlp JSON: {}", e))?;
+
+    let entries = json["entries"]
+        .as_array()
+        .ok_or_else(|| "No entries in playlist".to_string())?;
+
+    let total = entries.len();
+    let mut added_count = 0;
+
+    // Build files list first, then insert in batch with single lock
+    let now = remote::now_ms();
+    let mut files: Vec<QueueFileInput> = Vec::with_capacity(total);
+
+    for entry in entries {
+        let video_id = entry["id"].as_str().unwrap_or("");
+        let title = entry["title"].as_str().unwrap_or("Unknown Title");
+        let url = entry["url"].as_str().unwrap_or("");
+        let duration = entry["duration"].as_f64();
+        
+        let remote_thumbnail_url = entry["thumbnails"]
+            .as_array()
+            .and_then(|thumbs| {
+                thumbs.iter()
+                    .filter_map(|t| {
+                        let w = t["width"].as_u64().unwrap_or(0);
+                        let u = t["url"].as_str()?;
+                        Some((w, u))
+                    })
+                    .max_by_key(|(w, _)| *w)
+                    .map(|(_, u)| u.to_string())
+            });
+
+        let canonical_url = if !video_id.is_empty() {
+            format!("https://www.youtube.com/watch?v={}", video_id)
+        } else if !url.is_empty() {
+            url.to_string()
+        } else {
+            continue;
+        };
+
+        files.push(QueueFileInput {
+            name: title.to_string(),
+            path: canonical_url.clone(),
+            size: 0,
+            modified_at: now,
+            extension: "url".into(),
+            duration,
+            title: Some(title.to_string()),
+            artist: None,
+            original_url: Some(canonical_url.clone()),
+            thumbnail_path: None,
+            remote_thumbnail_url,
+            download_status: Some("not_downloaded".into()),
+        });
+    }
+
+    // Single lock for all insertions with position adjustment
+    {
+        let mut conn = store.conn.lock().await;
+        
+        // Get current queue length to position new items at end
+        let start_position = load_rows(&conn)?.len() as i64 + 1;
+        
+        for (index, file) in files.into_iter().enumerate() {
+            if insert_at_position(&conn, &file, start_position + index as i64).is_ok() {
+                added_count += 1;
+            }
+        }
+    }
+
+    // Emit event for frontend to refresh (redundancy with store's loadFromDb)
+    let _ = app.emit("queue-changed", serde_json::json!({
+        "addedCount": added_count,
+        "type": "playlist"
+    }));
+
+    Ok(added_count)
 }

@@ -89,7 +89,7 @@ pub struct DependencyInfo {
 /// # Errors
 ///
 /// Returns an error string when the app data directory cannot be resolved.
-fn tools_dir(app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn tools_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let data_dir = app
         .path()
         .app_data_dir()
@@ -103,7 +103,7 @@ fn versions_path(tools_dir: &Path) -> PathBuf {
 }
 
 /// Platform-specific name of the `yt-dlp` binary.
-fn ytdlp_binary_name() -> &'static str {
+pub(crate) fn ytdlp_binary_name() -> &'static str {
     if cfg!(target_os = "windows") {
         "yt-dlp.exe"
     } else {
