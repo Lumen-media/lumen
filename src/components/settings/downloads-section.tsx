@@ -13,6 +13,7 @@ import {
 import { useEffect, useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { downloadService } from '@/services/download-service';
 import type { CookieValidation } from '@/services/types';
 import { useDownloadStore } from '@/stores/download-store';
 import { Button } from '../ui/button';
@@ -66,8 +67,13 @@ export function DownloadsSection() {
 
   useEffect(() => {
     if (!dependencyStatus) {
-      checkDeps().catch(() => {});
+      checkDeps().catch(() => { });
     }
+
+    const unlisten = downloadService.onDependencyComplete(() => {
+      checkDeps().catch(() => { });
+    });
+    return () => unlisten();
   }, [dependencyStatus, checkDeps]);
 
   const toolsDir = dependencyStatus?.toolsDir ?? '';
@@ -327,8 +333,8 @@ export function DownloadsSection() {
                         cookieValidation.status === 'valid' && 'text-emerald-500',
                         cookieValidation.status === 'no_account' && 'text-amber-500',
                         cookieValidation.status !== 'valid' &&
-                          cookieValidation.status !== 'no_account' &&
-                          'text-destructive'
+                        cookieValidation.status !== 'no_account' &&
+                        'text-destructive'
                       )}
                     >
                       {COOKIE_STATUS_META[cookieValidation.status].label}
