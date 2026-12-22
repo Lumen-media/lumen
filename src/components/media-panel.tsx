@@ -253,6 +253,7 @@ export function MediaPanel() {
   const loadFilesRef = useRef(loadFiles);
   loadFilesRef.current = loadFiles;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload when folder/search changes; loadFiles reads them via ref
   useEffect(() => {
     if (activeMedia && isInitialized) {
       void loadFilesRef.current();
@@ -270,6 +271,7 @@ export function MediaPanel() {
   }, [activeMedia, isInitialized, isLoading]);
 
   // Playlist expansion progress events
+  // biome-ignore lint/correctness/useExhaustiveDependencies: loadFilesRef is a stable ref; subscribe only on media/init changes
   useEffect(() => {
     const handleStarted = (event: CustomEvent) => {
       const { playlistTitle, totalItems, folder } = event.detail;
