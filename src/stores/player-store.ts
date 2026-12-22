@@ -282,20 +282,20 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     );
 
     const unlistenStop = listen<{ reason?: string }>('stop', (event) => {
-    const { autoAdvance } = get();
+      const { autoAdvance } = get();
       const endedNaturally = event.payload?.reason === 'ended';
 
       saveSetting('last_time', '0').catch(() => {});
       void broadcastPlayerSync(get, 'stop');
       ipc('push_stream_blank').catch(() => {});
 
-      // Gate: only auto-advance if the toggle is enabled
-      if (!autoAdvance) return;
-
-      const result = useQueueEntriesStore.getState().advanceQueue(get().currentFilePath);
-      if (result.type === 'play') {
-        void get().loadFile(result.path);
-        return;
+      // Gate: only auto-advance to the next queue item if the toggle is enabled
+      if (autoAdvance) {
+        const result = useQueueEntriesStore.getState().advanceQueue(get().currentFilePath);
+        if (result.type === 'play') {
+          void get().loadFile(result.path);
+          return;
+        }
       }
 
       if (!endedNaturally) return;
@@ -866,17 +866,16 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
 
   restoreLastMedia: async () => {
     try {
-      const [path, type, title, artist, duration, time, volume, autoAdvance] =
-        await Promise.all([
-          getSetting('last_media_path'),
-          getSetting('last_media_type'),
-          getSetting('last_title'),
-          getSetting('last_artist'),
-          getSetting('last_duration'),
-          getSetting('last_time'),
-          getSetting('last_volume'),
-          getSetting('auto_advance'),
-        ]);
+      const [path, type, title, artist, duration, time, volume, autoAdvance] = await Promise.all([
+        getSetting('last_media_path'),
+        getSetting('last_media_type'),
+        getSetting('last_title'),
+        getSetting('last_artist'),
+        getSetting('last_duration'),
+        getSetting('last_time'),
+        getSetting('last_volume'),
+        getSetting('auto_advance'),
+      ]);
 
       if (!path) {
         // Load autoAdvance on app start even if no media
