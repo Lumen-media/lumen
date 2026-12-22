@@ -226,6 +226,17 @@ export function createLibraryHostAPI(): LibraryHostAPI {
       return lumenUrl(path, { w: size ?? 200 });
     },
     async addUrl(input) {
+      // Playlists: the host expands the playlist into a virtual library folder
+      // (youtube-playlists/{playlist_id}) containing all videos.
+      if (input.playlistUrl) {
+        await mediaDbService.insertPlaylist(input.playlistUrl);
+        return {
+          id: input.playlistUrl,
+          path: input.playlistUrl,
+          name: input.playlistUrl,
+          type: input.type,
+        };
+      }
       const file = await mediaDbService.insertUrlMedia(input.url, { duration: input.duration });
       if (input.playNext) {
         await useQueueStore.getState().playNext(file);

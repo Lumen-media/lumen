@@ -440,6 +440,8 @@ export interface LibraryHostAPI {
   addUrl?(input: {
     type: 'video';
     url: string;
+    /** YouTube playlist URL — expands into a virtual library folder. */
+    playlistUrl?: string;
     addToQueue?: boolean;
     playNext?: boolean;
     duration?: number;
