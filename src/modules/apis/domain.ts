@@ -227,7 +227,7 @@ export function createLibraryHostAPI(): LibraryHostAPI {
     },
     async addUrl(input) {
       // Playlists: the host expands the playlist into a virtual library folder
-      // (youtube-playlists/{playlist_id}) containing all videos.
+      // (sanitized playlist title at root level, no physical directory) containing all videos.
       if (input.playlistUrl) {
         await mediaDbService.insertPlaylist(input.playlistUrl);
         return {

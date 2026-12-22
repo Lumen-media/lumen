@@ -722,7 +722,14 @@ pub async fn media_list_folder(
         };
         if seen.insert(child_folder.clone()) {
             let absolute_path = media_folder_dir(&media_type, &child_folder)
-                .map_or_else(|_| String::new(), |p| p.to_string_lossy().to_string());
+                .map(|p| {
+                    if p.is_dir() {
+                        p.to_string_lossy().to_string()
+                    } else {
+                        String::new()
+                    }
+                })
+                .unwrap_or_default();
             folders.push(MediaFolderEntry {
                 name: child.to_string(),
                 folder: child_folder,

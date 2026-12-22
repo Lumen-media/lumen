@@ -21,5 +21,6 @@ export { remoteSyncService } from './remote-sync-service';
 export type { StreamingConfig, StreamingStatus } from './streaming-service';
 export { streamingService } from './streaming-service';
 export type { DownloadStatus, FileInfo, MediaFolder, MediaPoolListing, MediaType } from './types';
+export { isVirtualFolder } from './types';
 export type { UrlMediaMetadata } from './url-media-service';
 export { urlMediaService } from './url-media-service';

@@ -7,10 +7,11 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
+import { useTranslation } from '@/lib/i18n';
 import { ipc } from '@/lib/ipc';
 import { cn } from '@/lib/utils';
 import type { MediaFolder } from '@/services';
-import { useTranslation } from '@/lib/i18n';
+import { isVirtualFolder } from '@/services';
 import { useDeleteFolderStore } from '@/stores/delete-folder-store';
 
 interface FolderListItemProps {
@@ -24,6 +25,9 @@ export function FolderListItem({ folder, isFocused, onClick, onAddToQueue }: Fol
   const { t } = useTranslation();
   const openDeleteDialog = useDeleteFolderStore((s) => s.openDeleteDialog);
 
+  // Detect virtual playlist folders (no physical filesystem path)
+  const isVirtualPlaylistFolder = isVirtualFolder(folder);
+
   const handleDeleteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     openDeleteDialog(folder);
@@ -31,7 +35,7 @@ export function FolderListItem({ folder, isFocused, onClick, onAddToQueue }: Fol
 
   const handleOpenFolder = async () => {
     // Don't try to open folders that don't exist on disk (e.g., virtual playlist folders)
-    if (!folder.absolutePath) {
+    if (!folder.absolutePath || isVirtualPlaylistFolder) {
       return;
     }
     try {
@@ -56,15 +60,17 @@ export function FolderListItem({ folder, isFocused, onClick, onAddToQueue }: Fol
               <span className="font-medium truncate">{folder.name}</span>
             </div>
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className={cn('rounded-full shrink-0', isFocused && 'ring-2 ring-ring')}
-            onClick={handleDeleteClick}
-            aria-label={t('Delete folder {{name}}', { name: folder.name })}
-          >
-            <Trash2 className="size-4" aria-hidden="true" />
-          </Button>
+          {!isVirtualPlaylistFolder && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className={cn('rounded-full shrink-0', isFocused && 'ring-2 ring-ring')}
+              onClick={handleDeleteClick}
+              aria-label={t('Delete folder {{name}}', { name: folder.name })}
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+            </Button>
+          )}
         </div>
       </ContextMenuTrigger>
       <ContextMenuContent side="bottom">
@@ -72,17 +78,14 @@ export function FolderListItem({ folder, isFocused, onClick, onAddToQueue }: Fol
           <FolderPlus className="h-4 w-4" aria-hidden="true" />
           {t('Open')}
         </ContextMenuItem>
-        <ContextMenuSeparator />
-        {folder.absolutePath ? (
-          <ContextMenuItem onClick={handleOpenFolder}>
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />
-            {t('Open folder')}
-          </ContextMenuItem>
-        ) : (
-          <ContextMenuItem disabled>
-            <ExternalLink className="h-4 w-4" aria-hidden="true" opacity={0.3} />
-            <span className="opacity-50">{t('Virtual folder (no physical path)')}</span>
-          </ContextMenuItem>
+        {!isVirtualPlaylistFolder && (
+          <>
+            <ContextMenuSeparator />
+            <ContextMenuItem onClick={handleOpenFolder}>
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              {t('Open folder')}
+            </ContextMenuItem>
+          </>
         )}
         {onAddToQueue && (
           <>
@@ -93,11 +96,15 @@ export function FolderListItem({ folder, isFocused, onClick, onAddToQueue }: Fol
             </ContextMenuItem>
           </>
         )}
-        <ContextMenuSeparator />
-        <ContextMenuItem onClick={handleDeleteClick} variant="destructive">
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
-          {t('Delete')}
-        </ContextMenuItem>
+        {!isVirtualPlaylistFolder && (
+          <>
+            <ContextMenuSeparator />
+            <ContextMenuItem onClick={handleDeleteClick} variant="destructive">
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              {t('Delete')}
+            </ContextMenuItem>
+          </>
+        )}
       </ContextMenuContent>
     </ContextMenu>
   );
