@@ -602,8 +602,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             });
             let download_state = download::initialize_download_state(&app.handle())?;
             app.manage(download_state);
-            let app_handle = app.handle();
-            let app_handle_clone = app_handle.clone();
+            let app_handle_for_deps = app.handle().clone();
+            async_runtime::spawn(async move {
+                if let Err(e) = download::download_dependencies(app_handle_for_deps).await {
+                    eprintln!("[startup] Failed to download dependencies: {}", e);
+                }
+            });
+
+            let app_handle_clone = app.handle().clone();
             async_runtime::spawn(async move {
                 let listener = TcpListener::bind("0.0.0.0:8080").await.unwrap();
                 while let Ok((stream, _)) = listener.accept().await {
