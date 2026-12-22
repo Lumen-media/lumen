@@ -40,7 +40,7 @@ use tokio::sync::Mutex;
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// Configures a `Command` so no console window flashes on Windows.
-fn hidden_tokio(mut cmd: Command) -> Command {
+pub(crate) fn hidden_tokio(mut cmd: Command) -> Command {
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;

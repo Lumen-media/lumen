@@ -76,6 +76,23 @@ class UrlMediaService {
       downloadStatus: 'not_downloaded',
     };
   }
+
+  /**
+   * Parses a YouTube URL and extracts the playlist ID if present.
+   * Returns null if the URL is not a valid YouTube playlist URL.
+   */
+  parsePlaylistUrl(value: string): string | null {
+    try {
+      const url = new URL(value);
+      const playlistId = url.searchParams.get('list');
+      if (!playlistId) return null;
+      // YouTube playlist IDs are 34 characters starting with PL or UU
+      if (!/^[a-zA-Z0-9_-]{34}$/.test(playlistId)) return null;
+      return playlistId;
+    } catch {
+      return null;
+    }
+  }
 }
 
 export const urlMediaService = new UrlMediaService();

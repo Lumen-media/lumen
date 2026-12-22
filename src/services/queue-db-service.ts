@@ -109,6 +109,10 @@ class QueueDbService {
     return ipc('queue_add_url_to_queue', { url });
   }
 
+  async addPlaylistUrlToQueue(playlistUrl: string): Promise<number> {
+    return ipc('queue_add_playlist_url_to_queue', { playlistUrl });
+  }
+
   async removeFromQueue(id: number): Promise<void> {
     await ipc('queue_remove', { id });
   }

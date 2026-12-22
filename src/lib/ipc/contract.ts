@@ -292,6 +292,7 @@ export interface CommandMap {
   queue_add_to_queue: { args: { file: QueueFileInput }; result: number };
   queue_play_next: { args: { file: QueueFileInput }; result: number };
   queue_add_url_to_queue: { args: { url: string }; result: number };
+  queue_add_playlist_url_to_queue: { args: { playlistUrl: string }; result: number };
   queue_remove: { args: { id: number }; result: undefined };
   queue_mark_played: { args: { id: number }; result: undefined };
   queue_toggle_played: { args: { id: number }; result: undefined };
@@ -328,6 +329,10 @@ export interface CommandMap {
   media_insert_url: {
     args: { url: string; refreshMetadata: boolean; duration?: number | null };
     result: RawFileInfo;
+  };
+  media_insert_playlist: {
+    args: { playlistUrl: string; folderName?: string | null };
+    result: { addedCount: number; folder: string };
   };
   media_search: {
     args: {

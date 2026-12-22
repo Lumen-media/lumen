@@ -268,6 +268,53 @@ export function MediaPanel() {
     return () => window.removeEventListener('lumen:media-files-changed', onFilesChanged);
   }, [activeMedia, isInitialized, isLoading]);
 
+  // Playlist expansion progress events
+  useEffect(() => {
+    const handleStarted = (event: CustomEvent) => {
+      const { playlistTitle, totalItems, folder } = event.detail;
+      toast.loading(`Expanding playlist "${playlistTitle}" (${totalItems} videos)...`, {
+        id: `playlist-expansion-${folder}`,
+      });
+    };
+
+    const handleProgress = (event: CustomEvent) => {
+      const { processed, total, currentTitle, folder } = event.detail;
+      toast.loading(`Expanding playlist... ${processed}/${total} — ${currentTitle}`, {
+        id: `playlist-expansion-${folder}`,
+      });
+    };
+
+    const handleComplete = (event: CustomEvent) => {
+      const { addedCount, folder } = event.detail;
+      toast.success(`Playlist added! ${addedCount} videos in folder "${folder}"`, {
+        id: `playlist-expansion-${folder}`,
+      });
+      // Refresh the file list to show the new folder
+      if (activeMedia && isInitialized) {
+        void loadFilesRef.current();
+      }
+    };
+
+    const handleError = (event: CustomEvent) => {
+      const { error, folder } = event.detail;
+      toast.error(`Playlist expansion failed: ${error}`, {
+        id: `playlist-expansion-${folder}`,
+      });
+    };
+
+    window.addEventListener('playlist-expansion-started', handleStarted as EventListener);
+    window.addEventListener('playlist-expansion-progress', handleProgress as EventListener);
+    window.addEventListener('playlist-expansion-complete', handleComplete as EventListener);
+    window.addEventListener('playlist-expansion-error', handleError as EventListener);
+
+    return () => {
+      window.removeEventListener('playlist-expansion-started', handleStarted as EventListener);
+      window.removeEventListener('playlist-expansion-progress', handleProgress as EventListener);
+      window.removeEventListener('playlist-expansion-complete', handleComplete as EventListener);
+      window.removeEventListener('playlist-expansion-error', handleError as EventListener);
+    };
+  }, [activeMedia, isInitialized, loadFilesRef, t]);
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (!activeMedia || items.length === 0) return;
 

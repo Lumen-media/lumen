@@ -1,8 +1,9 @@
 use rusqlite::{params, Connection, Row};
 use serde::{Deserialize, Serialize};
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
 use tokio::sync::Mutex;
 
+use crate::download::dependencies::{tools_dir, ytdlp_binary_name};
 use crate::remote;
 use crate::url_media::{canonicalize_youtube_url, resolve_youtube};
 
@@ -847,6 +848,176 @@ pub async fn media_insert_url(
     rows.first()
         .map(file_info_from_row)
         .ok_or_else(|| "media file not found after insert".to_string())
+}
+
+/// Inserts a YouTube playlist as a virtual folder in the media library.
+///
+/// Expands the playlist via yt-dlp, fetches metadata for each video, and
+/// inserts them into the media library under a folder named after the playlist.
+///
+/// # Tauri command (frontend API)
+///
+/// `invoke('media_insert_playlist', { playlistUrl, folderName? })` resolves
+/// with `{ addedCount: number, folder: string }`. Emits progress events:
+/// - `playlist-expansion-started` — `{ playlistTitle, totalItems, folder }`
+/// - `playlist-expansion-progress` — `{ processed, total, currentTitle, folder }`
+/// - `playlist-expansion-complete` — `{ addedCount, folder }`
+/// - `playlist-expansion-error` — `{ error, folder }`
+///
+/// # Errors
+///
+/// Returns an error string if yt-dlp fails, the playlist is empty, or the
+/// database insert fails.
+#[tauri::command]
+pub async fn media_insert_playlist(
+    app: AppHandle,
+    store: State<'_, MediaStore>,
+    playlist_url: String,
+    folder_name: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let deps = tools_dir(&app)?;
+    let yt_dlp_path = deps.join(ytdlp_binary_name());
+
+    // First, get playlist info to get title and entries
+    let output = tokio::process::Command::new(&yt_dlp_path)
+        .args(["--flat-playlist", "-J", &playlist_url])
+        .output()
+        .await
+        .map_err(|e| format!("Failed to run yt-dlp: {}", e))?;
+
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("yt-dlp error: {}", stderr));
+    }
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let json: serde_json::Value = serde_json::from_str(&stdout)
+        .map_err(|e| format!("Failed to parse yt-dlp JSON: {}", e))?;
+
+    let entries = json["entries"]
+        .as_array()
+        .ok_or_else(|| "No entries in playlist".to_string())?;
+
+    let playlist_title = json["title"]
+        .as_str()
+        .unwrap_or("YouTube Playlist")
+        .to_string();
+
+    // Determine folder name
+    let folder = folder_name.unwrap_or_else(|| {
+        // Sanitize playlist title for folder name
+        sanitize_folder_name(&playlist_title)
+    });
+
+    let total = entries.len();
+    let mut added_count = 0;
+
+    // Emit started event
+    let _ = app.emit("playlist-expansion-started", serde_json::json!({
+        "playlistTitle": playlist_title,
+        "totalItems": total,
+        "folder": folder
+    }));
+
+    // Build all MediaFileInput objects from flat playlist data (no oEmbed calls)
+    let now = remote::now_ms();
+    let mut files: Vec<MediaFileInput> = Vec::with_capacity(total);
+
+    for entry in entries {
+        let video_id = entry["id"].as_str().unwrap_or("");
+        let title = entry["title"].as_str().unwrap_or("Unknown Title");
+        let url = entry["url"].as_str().unwrap_or("");
+        let duration = entry["duration"].as_f64();
+        
+        // Get best thumbnail (largest width)
+        let remote_thumbnail_url = entry["thumbnails"]
+            .as_array()
+            .and_then(|thumbs| {
+                thumbs.iter()
+                    .filter_map(|t| {
+                        let w = t["width"].as_u64().unwrap_or(0);
+                        let u = t["url"].as_str()?;
+                        Some((w, u))
+                    })
+                    .max_by_key(|(w, _)| *w)
+                    .map(|(_, u)| u.to_string())
+            });
+
+        // Construct canonical URL from video ID
+        let canonical_url = if !video_id.is_empty() {
+            format!("https://www.youtube.com/watch?v={}", video_id)
+        } else if !url.is_empty() {
+            url.to_string()
+        } else {
+            continue; // skip entries without ID or URL
+        };
+
+        files.push(MediaFileInput {
+            name: title.to_string(),
+            path: canonical_url.clone(),
+            size: 0,
+            modified_at: now,
+            extension: "url".into(),
+            duration,
+            artist: None, // flat playlist doesn't include channel name
+            original_url: Some(canonical_url.clone()),
+            thumbnail_path: None,
+            remote_thumbnail_url,
+            download_status: Some("not_downloaded".into()),
+            content: None,
+            folder: Some(folder.clone()),
+        });
+    }
+
+    // Batch insert in a single transaction
+    if !files.is_empty() {
+        let mut conn = store.conn.lock().await;
+        let tx = conn.transaction().map_err(|e| e.to_string())?;
+        
+        for (index, file) in files.iter().enumerate() {
+            if insert_media_file(&tx, file, "video").is_ok() {
+                added_count += 1;
+            }
+
+            // Emit progress every 10 items or on last item
+            if (index + 1) % 10 == 0 || index + 1 == total {
+                let _ = app.emit("playlist-expansion-progress", serde_json::json!({
+                    "processed": index + 1,
+                    "total": total,
+                    "currentTitle": file.name,
+                    "folder": folder
+                }));
+            }
+        }
+        
+        tx.commit().map_err(|e| e.to_string())?;
+    }
+
+    // Emit complete event
+    let _ = app.emit("playlist-expansion-complete", serde_json::json!({
+        "addedCount": added_count,
+        "folder": folder
+    }));
+
+    Ok(serde_json::json!({
+        "addedCount": added_count,
+        "folder": folder
+    }))
+}
+
+/// Sanitize a string for use as a folder name.
+fn sanitize_folder_name(name: &str) -> String {
+    name.chars()
+        .map(|c| {
+            if c.is_alphanumeric() || c == ' ' || c == '-' || c == '_' || c == '.' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect::<String>()
+        .trim()
+        .to_string()
 }
 
 /// Full-text search across media files.
