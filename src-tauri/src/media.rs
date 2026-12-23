@@ -58,6 +58,16 @@ CREATE TABLE IF NOT EXISTS media_files (
 );
 CREATE INDEX IF NOT EXISTS idx_mf_type ON media_files (media_type);
 CREATE INDEX IF NOT EXISTS idx_mf_name ON media_files (name COLLATE NOCASE);
+CREATE TABLE IF NOT EXISTS media_folders (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  name        TEXT    NOT NULL,
+  path        TEXT    NOT NULL UNIQUE,
+  media_type  TEXT    NOT NULL,
+  parent_path TEXT    NOT NULL DEFAULT '',
+  created_at  INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX IF NOT EXISTS idx_mfolder_type ON media_folders (media_type);
+CREATE INDEX IF NOT EXISTS idx_mfolder_parent ON media_folders (media_type, parent_path);
 CREATE TABLE IF NOT EXISTS theme_files (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   name        TEXT    NOT NULL,
@@ -105,6 +115,16 @@ const MEDIA_ALREADY_CREATED_TABLES: &[(&str, &[(&str, &str)])] = &[
             "content_hash",
             "ALTER TABLE theme_files ADD COLUMN content_hash TEXT",
         )],
+    ),
+    (
+        "media_folders",
+        &[
+            ("name", "ALTER TABLE media_folders ADD COLUMN name TEXT NOT NULL DEFAULT ''"),
+            ("path", "ALTER TABLE media_folders ADD COLUMN path TEXT NOT NULL UNIQUE DEFAULT ''"),
+            ("media_type", "ALTER TABLE media_folders ADD COLUMN media_type TEXT NOT NULL DEFAULT ''"),
+            ("parent_path", "ALTER TABLE media_folders ADD COLUMN parent_path TEXT NOT NULL DEFAULT ''"),
+            ("created_at", "ALTER TABLE media_folders ADD COLUMN created_at INTEGER NOT NULL DEFAULT (unixepoch())"),
+        ],
     ),
 ];
 
@@ -579,6 +599,30 @@ pub async fn sync_media_type_internal(
     let mut fs_paths: Vec<String> = files.iter().map(|f| f.path.clone()).collect();
     fs_paths.sort_unstable();
 
+    // Collect folders from the file list
+    let mut fs_folders: std::collections::HashMap<String, (String, String)> = std::collections::HashMap::new(); // path -> (name, parent_path)
+    for file in &files {
+        if let Some(ref folder) = file.folder {
+            if !folder.is_empty() {
+                let parts: Vec<&str> = folder.split('/').collect();
+                let mut current_path = String::new();
+                for (i, part) in parts.iter().enumerate() {
+                    if i == 0 {
+                        current_path = part.to_string();
+                    } else {
+                        current_path = format!("{}/{}", current_path, part);
+                    }
+                    let parent_path = if i == 0 {
+                        String::new()
+                    } else {
+                        parts[..i].join("/")
+                    };
+                    fs_folders.insert(current_path.clone(), (part.to_string(), parent_path));
+                }
+            }
+        }
+    }
+
     for file in &files {
         if existing_paths.binary_search(&file.path).is_err() {
             insert_media_file(&conn, file, &media_type)?;
@@ -594,6 +638,17 @@ pub async fn sync_media_type_internal(
             .map_err(|e| e.to_string())?;
         }
     }
+
+    // Sync folders table - insert new folders
+    for (path, (name, parent_path)) in fs_folders {
+        conn.execute(
+            "INSERT OR IGNORE INTO media_folders (name, path, media_type, parent_path) VALUES (?1, ?2, ?3, ?4)",
+            params![name, path, media_type, parent_path],
+        ).map_err(|e| e.to_string())?;
+    }
+
+    // Note: We don't delete folders from media_folders during sync because they might be
+    // user-created empty folders. The frontend manages folder deletion explicitly.
 
     Ok(())
 }
@@ -687,7 +742,8 @@ pub async fn media_list_folder(
     )?;
     let files = file_rows.iter().map(file_info_from_row).collect();
 
-    let (sql, pattern) = if folder.is_empty() {
+    // Get folders from media_files (folders that contain files)
+    let (sql_files, pattern) = if folder.is_empty() {
         (
             "SELECT DISTINCT folder FROM media_files WHERE media_type = ?1 AND folder <> '' AND folder NOT LIKE '%/%' ORDER BY folder COLLATE NOCASE",
             None,
@@ -705,11 +761,43 @@ pub async fn media_list_folder(
         params.push(rusqlite::types::Value::Text(pattern.clone()));
     }
     let refs: Vec<&dyn rusqlite::ToSql> = params.iter().map(|v| v as &dyn rusqlite::ToSql).collect();
-    let folder_names = query_folder_names(&conn, sql, refs.as_slice())?;
+    let folder_names_from_files = query_folder_names(&conn, sql_files, refs.as_slice())?;
+
+    // Get folders from media_folders table (including empty folders)
+    let (sql_folders, pattern_folders) = if folder.is_empty() {
+        (
+            "SELECT name, path FROM media_folders WHERE media_type = ?1 AND parent_path = '' ORDER BY name COLLATE NOCASE",
+            None,
+        )
+    } else {
+        (
+            "SELECT name, path FROM media_folders WHERE media_type = ?1 AND parent_path = ?2 ORDER BY name COLLATE NOCASE",
+            Some(folder.clone()),
+        )
+    };
+
+    let mut params_folders: Vec<rusqlite::types::Value> =
+        vec![rusqlite::types::Value::Text(media_type.clone())];
+    if let Some(pattern) = &pattern_folders {
+        params_folders.push(rusqlite::types::Value::Text(pattern.clone()));
+    }
+    let refs_folders: Vec<&dyn rusqlite::ToSql> = params_folders.iter().map(|v| v as &dyn rusqlite::ToSql).collect();
+    
+    let mut stmt = conn.prepare(sql_folders).map_err(|e| e.to_string())?;
+    let folder_rows = stmt.query_map(refs_folders.as_slice(), |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    }).map_err(|e| e.to_string())?;
+
+    let mut folders_from_db: Vec<(String, String)> = Vec::new();
+    for row in folder_rows {
+        folders_from_db.push(row.map_err(|e| e.to_string())?);
+    }
 
     let mut folders: Vec<MediaFolderEntry> = Vec::new();
     let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
-    for name in folder_names {
+
+    // Add folders from media_files
+    for name in folder_names_from_files {
         let rest = name.strip_prefix(&folder).unwrap_or(&name);
         let child = rest.trim_start_matches('/').split('/').next().unwrap_or("");
         if child.is_empty() {
@@ -733,6 +821,26 @@ pub async fn media_list_folder(
             folders.push(MediaFolderEntry {
                 name: child.to_string(),
                 folder: child_folder,
+                absolute_path,
+            });
+        }
+    }
+
+    // Add folders from media_folders table (empty folders)
+    for (name, path) in folders_from_db {
+        if seen.insert(path.clone()) {
+            let absolute_path = media_folder_dir(&media_type, &path)
+                .map(|p| {
+                    if p.is_dir() {
+                        p.to_string_lossy().to_string()
+                    } else {
+                        String::new()
+                    }
+                })
+                .unwrap_or_default();
+            folders.push(MediaFolderEntry {
+                name,
+                folder: path,
                 absolute_path,
             });
         }
@@ -1548,13 +1656,161 @@ pub async fn media_delete_folder(
     }
 
     let pattern = format!("{}/%", escape_like(&folder));
-    let conn = store.conn.lock().await;
-    conn.execute(
+    let mut conn = store.conn.lock().await;
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+
+    // Delete from media_files
+    tx.execute(
         "DELETE FROM media_files WHERE media_type = ?1 AND (folder = ?2 OR folder LIKE ?3 ESCAPE '#')",
         params![media_type, folder, pattern],
     )
     .map_err(|e| e.to_string())?;
+
+    // Delete from media_folders (including subfolders)
+    tx.execute(
+        "DELETE FROM media_folders WHERE media_type = ?1 AND (path = ?2 OR parent_path LIKE ?3 ESCAPE '#')",
+        params![media_type, folder, format!("{}/%", escape_like(&folder))],
+    )
+    .map_err(|e| e.to_string())?;
+
+    tx.commit().map_err(|e| e.to_string())?;
     Ok(())
+}
+
+/// Creates a new subfolder in a media type directory.
+///
+/// # Tauri command (frontend API)
+///
+/// `invoke('media_create_folder', { mediaType, folderName, parentFolder? })` resolves
+/// with the created folder's relative path. Creates the directory on disk.
+///
+/// # Errors
+///
+/// Returns an error string if the folder name is invalid, the parent folder doesn't
+/// exist, or the directory cannot be created.
+#[tauri::command]
+pub async fn media_create_folder(
+    store: State<'_, MediaStore>,
+    media_type: String,
+    folder_name: String,
+    parent_folder: Option<String>,
+) -> Result<String, String> {
+    let parent = parent_folder.unwrap_or_default();
+
+    // Validate folder name
+    if folder_name.is_empty()
+        || folder_name.contains('/')
+        || folder_name.contains('\\')
+        || folder_name == "."
+        || folder_name == ".."
+    {
+        return Err("invalid folder name".to_string());
+    }
+
+    // Build the full folder path
+    let full_folder = if parent.is_empty() {
+        folder_name.clone()
+    } else {
+        format!("{}/{}", parent, folder_name)
+    };
+
+    // Create directory on disk
+    let dir = media_folder_dir(&media_type, &full_folder)?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+
+    // Create database record for the folder (so empty folders are tracked)
+    let conn = store.conn.lock().await;
+    conn.execute(
+        "INSERT OR IGNORE INTO media_folders (name, path, media_type, parent_path) VALUES (?1, ?2, ?3, ?4)",
+        params![folder_name, full_folder, media_type, parent],
+    ).map_err(|e| e.to_string())?;
+
+    Ok(full_folder)
+}
+
+/// Renames a folder in a media type directory.
+///
+/// # Tauri command (frontend API)
+///
+/// `invoke('media_rename_folder', { mediaType, oldPath, newName })` resolves
+/// with the new relative path. Renames the directory on disk.
+///
+/// # Errors
+///
+/// Returns an error string if the folder name is invalid, the source folder doesn't
+/// exist, the target already exists, or the directory cannot be renamed.
+#[tauri::command]
+pub async fn media_rename_folder(
+    store: State<'_, MediaStore>,
+    media_type: String,
+    old_path: String,
+    new_name: String,
+) -> Result<String, String> {
+    // Validate new name
+    if new_name.is_empty()
+        || new_name.contains('/')
+        || new_name.contains('\\')
+        || new_name == "."
+        || new_name == ".."
+    {
+        return Err("invalid folder name".to_string());
+    }
+
+    // Build source and destination paths
+    let src_dir = media_folder_dir(&media_type, &old_path)?;
+
+    // Compute parent path using string manipulation to avoid platform-specific path separators
+    // old_path uses forward slashes as separator (e.g., "parent/child" or "folder")
+    let new_path = if let Some(last_slash) = old_path.rfind('/') {
+        // Has a parent: "parent/child" -> parent = "parent", new_path = "parent/new_name"
+        let parent_path = &old_path[..last_slash];
+        format!("{}/{}", parent_path, new_name)
+    } else {
+        // No parent (root-level folder): "folder" -> new_path = "new_name"
+        new_name.clone()
+    };
+    let dst_dir = media_folder_dir(&media_type, &new_path)?;
+
+    // Check source exists
+    if !src_dir.exists() {
+        return Err("source folder not found".to_string());
+    }
+
+    // Check destination doesn't exist
+    if dst_dir.exists() {
+        return Err("folder already exists".to_string());
+    }
+
+    // Rename directory on disk
+    std::fs::rename(&src_dir, &dst_dir).map_err(|e| e.to_string())?;
+
+    // Update database records for the folder and its subfolders
+    let mut conn = store.conn.lock().await;
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+
+    // Update the renamed folder
+    tx.execute(
+        "UPDATE media_folders SET name = ?1, path = ?2 WHERE media_type = ?3 AND path = ?4",
+        params![new_name, new_path, media_type, old_path],
+    ).map_err(|e| e.to_string())?;
+
+    // Update subfolders' parent_path
+    let old_parent_prefix = format!("{}/", old_path);
+    let new_parent_prefix = format!("{}/", new_path);
+    tx.execute(
+        "UPDATE media_folders SET parent_path = REPLACE(parent_path, ?1, ?2) WHERE media_type = ?3 AND parent_path LIKE ?4",
+        params![old_parent_prefix, new_parent_prefix, media_type, format!("{}%", old_parent_prefix)],
+    ).map_err(|e| e.to_string())?;
+
+    // Also update media_files folder column for files inside the renamed folder and subfolders
+    tx.execute(
+        "UPDATE media_files SET folder = REPLACE(folder, ?1, ?2) WHERE media_type = ?3 AND (folder = ?4 OR folder LIKE ?5)",
+        params![old_path, new_path, media_type, old_path, format!("{}%", old_parent_prefix)],
+    ).map_err(|e| e.to_string())?;
+
+    tx.commit().map_err(|e| e.to_string())?;
+
+    Ok(new_path)
 }
 
 /// Updates the download status and optionally other fields of a media entry.
