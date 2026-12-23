@@ -28,7 +28,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
-import { DndContext, DragEndEvent, closestCorners } from '@dnd-kit/core';
+import { DndContext, DragEndEvent, pointerWithin } from '@dnd-kit/core';
 
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useAnnounce } from '@/hooks/use-announce';
@@ -678,7 +678,7 @@ export function MediaPanel() {
                     </div>
                   ) : (
                     <DndContext
-                      collisionDetection={closestCorners}
+                      collisionDetection={pointerWithin}
                       onDragEnd={handleDragEnd}
                     >
                       <ScrollArea
