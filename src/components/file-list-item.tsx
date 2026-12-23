@@ -74,7 +74,6 @@ function downloadStatusLabel(file: FileInfo, t: (key: string) => string): string
 
 function iconForMedia(mediaType: MediaType, extension?: string): typeof File {
   if (mediaType === 'files' && extension) return getFileIcon(extension);
-
   if (mediaType === 'lyrics') return Music;
   if (mediaType === 'video') return Video;
   if (mediaType === 'audio') return Headphones;
@@ -155,11 +154,8 @@ export function FileListItem({
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `media-file:${file.path}`,
     data: {
-      // Use 'media-file' type so root DndContext (_layout.tsx) recognizes it for queue drop
       type: 'media-file',
-      // Full FileInfo object for queue drop (root DndContext reads this)
       file: file,
-      // Flat properties for MediaPanel DndContext (folder drop)
       filePath: file.path,
       folder: file.folder || '',
       title: file.title,
@@ -196,7 +192,6 @@ export function FileListItem({
   const handleMoveToParent = async () => {
     if (!file.folder || !mediaType) return;
     try {
-      // Move to parent folder (empty string = root, or parent path)
       const parentFolder = file.folder.includes('/')
         ? file.folder.substring(0, file.folder.lastIndexOf('/'))
         : '';

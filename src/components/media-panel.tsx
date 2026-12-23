@@ -277,7 +277,6 @@ export function MediaPanel() {
 
   const searching = searchQuery.trim().length > 0;
 
-  // Configure sensors for drag and drop (required for DragOverlay to work)
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -404,7 +403,6 @@ export function MediaPanel() {
     return () => window.removeEventListener('lumen:media-files-changed', onFilesChanged);
   }, [activeMedia, isInitialized, isLoading]);
 
-  // Playlist expansion progress events
   // biome-ignore lint/correctness/useExhaustiveDependencies: loadFilesRef is a stable ref; subscribe only on media/init changes
   useEffect(() => {
     const handleStarted = (event: CustomEvent) => {
@@ -426,7 +424,7 @@ export function MediaPanel() {
       toast.success(`Playlist added! ${addedCount} videos in folder "${folder}"`, {
         id: `playlist-expansion-${folder}`,
       });
-      // Refresh the file list to show the new folder
+
       if (activeMedia && isInitialized) {
         void loadFilesRef.current();
       }
@@ -535,7 +533,6 @@ export function MediaPanel() {
     }
   };
 
-  // Handle drag end - process file drops onto folders
   const handleDragEnd = useCallback(
     async (event: DragEndEvent) => {
       const { active, over } = event;
@@ -546,14 +543,12 @@ export function MediaPanel() {
 
       if (!activeData || !overData) return;
 
-      // Only handle file drops (not folder drops) - accept both 'file' and 'media-file' types
       const type = activeData.type;
       if (type !== 'file' && type !== 'media-file') return;
 
       const filePath = activeData.filePath;
       const targetFolder = overData.folderPath;
 
-      // Don't allow dropping into the same folder
       const currentFileFolder = activeData.folder || '';
       if (currentFileFolder === targetFolder) return;
 
@@ -877,7 +872,6 @@ export function MediaPanel() {
                                       onClick={(file) => {
                                         if (activeMedia === 'lyrics') {
                                           useLyricEditStore.getState().loadLyric(file.path);
-                                          // A single click loads the lyric into the editor view.
                                           navigate({ to: '/edit' });
                                         }
 

@@ -599,7 +599,6 @@ pub async fn sync_media_type_internal(
     let mut fs_paths: Vec<String> = files.iter().map(|f| f.path.clone()).collect();
     fs_paths.sort_unstable();
 
-    // Collect folders from the file list
     let mut fs_folders: std::collections::HashMap<String, (String, String)> = std::collections::HashMap::new(); // path -> (name, parent_path)
     for file in &files {
         if let Some(ref folder) = file.folder {
@@ -639,16 +638,12 @@ pub async fn sync_media_type_internal(
         }
     }
 
-    // Sync folders table - insert new folders
     for (path, (name, parent_path)) in fs_folders {
         conn.execute(
             "INSERT OR IGNORE INTO media_folders (name, path, media_type, parent_path) VALUES (?1, ?2, ?3, ?4)",
             params![name, path, media_type, parent_path],
         ).map_err(|e| e.to_string())?;
     }
-
-    // Note: We don't delete folders from media_folders during sync because they might be
-    // user-created empty folders. The frontend manages folder deletion explicitly.
 
     Ok(())
 }
@@ -742,7 +737,6 @@ pub async fn media_list_folder(
     )?;
     let files = file_rows.iter().map(file_info_from_row).collect();
 
-    // Get folders from media_files (folders that contain files)
     let (sql_files, pattern) = if folder.is_empty() {
         (
             "SELECT DISTINCT folder FROM media_files WHERE media_type = ?1 AND folder <> '' AND folder NOT LIKE '%/%' ORDER BY folder COLLATE NOCASE",
@@ -763,7 +757,6 @@ pub async fn media_list_folder(
     let refs: Vec<&dyn rusqlite::ToSql> = params.iter().map(|v| v as &dyn rusqlite::ToSql).collect();
     let folder_names_from_files = query_folder_names(&conn, sql_files, refs.as_slice())?;
 
-    // Get folders from media_folders table (including empty folders)
     let (sql_folders, pattern_folders) = if folder.is_empty() {
         (
             "SELECT name, path FROM media_folders WHERE media_type = ?1 AND parent_path = '' ORDER BY name COLLATE NOCASE",
@@ -796,7 +789,6 @@ pub async fn media_list_folder(
     let mut folders: Vec<MediaFolderEntry> = Vec::new();
     let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
 
-    // Add folders from media_files
     for name in folder_names_from_files {
         let rest = name.strip_prefix(&folder).unwrap_or(&name);
         let child = rest.trim_start_matches('/').split('/').next().unwrap_or("");
@@ -826,7 +818,6 @@ pub async fn media_list_folder(
         }
     }
 
-    // Add folders from media_folders table (empty folders)
     for (name, path) in folders_from_db {
         if seen.insert(path.clone()) {
             let absolute_path = media_folder_dir(&media_type, &path)
@@ -993,7 +984,6 @@ pub async fn media_insert_playlist(
     let deps = tools_dir(&app)?;
     let yt_dlp_path = deps.join(ytdlp_binary_name());
 
-    // First, get playlist info to get title and entries
     let output = tokio::process::Command::new(&yt_dlp_path)
         .args(["--flat-playlist", "-J", &playlist_url])
         .output()
@@ -1018,23 +1008,19 @@ pub async fn media_insert_playlist(
         .unwrap_or("YouTube Playlist")
         .to_string();
 
-    // Determine folder name
     let folder = folder_name.unwrap_or_else(|| {
-        // Sanitize playlist title for folder name
         sanitize_folder_name(&playlist_title)
     });
 
     let total = entries.len();
     let mut added_count = 0;
 
-    // Emit started event
     let _ = app.emit("playlist-expansion-started", serde_json::json!({
         "playlistTitle": playlist_title,
         "totalItems": total,
         "folder": folder
     }));
 
-    // Build all MediaFileInput objects from flat playlist data (no oEmbed calls)
     let now = remote::now_ms();
     let mut files: Vec<MediaFileInput> = Vec::with_capacity(total);
 
@@ -1044,7 +1030,6 @@ pub async fn media_insert_playlist(
         let url = entry["url"].as_str().unwrap_or("");
         let duration = entry["duration"].as_f64();
         
-        // Get best thumbnail (largest width)
         let remote_thumbnail_url = entry["thumbnails"]
             .as_array()
             .and_then(|thumbs| {
@@ -1058,13 +1043,12 @@ pub async fn media_insert_playlist(
                     .map(|(_, u)| u.to_string())
             });
 
-        // Construct canonical URL from video ID
         let canonical_url = if !video_id.is_empty() {
             format!("https://www.youtube.com/watch?v={}", video_id)
         } else if !url.is_empty() {
             url.to_string()
         } else {
-            continue; // skip entries without ID or URL
+            continue;
         };
 
         files.push(MediaFileInput {
@@ -1074,7 +1058,7 @@ pub async fn media_insert_playlist(
             modified_at: now,
             extension: "url".into(),
             duration,
-            artist: None, // flat playlist doesn't include channel name
+            artist: None,
             original_url: Some(canonical_url.clone()),
             thumbnail_path: None,
             remote_thumbnail_url,
@@ -1084,7 +1068,6 @@ pub async fn media_insert_playlist(
         });
     }
 
-    // Batch insert in a single transaction
     if !files.is_empty() {
         let mut conn = store.conn.lock().await;
         let tx = conn.transaction().map_err(|e| e.to_string())?;
@@ -1094,7 +1077,6 @@ pub async fn media_insert_playlist(
                 added_count += 1;
             }
 
-            // Emit progress every 10 items or on last item
             if (index + 1) % 10 == 0 || index + 1 == total {
                 let _ = app.emit("playlist-expansion-progress", serde_json::json!({
                     "processed": index + 1,
@@ -1108,7 +1090,6 @@ pub async fn media_insert_playlist(
         tx.commit().map_err(|e| e.to_string())?;
     }
 
-    // Emit complete event
     let _ = app.emit("playlist-expansion-complete", serde_json::json!({
         "addedCount": added_count,
         "folder": folder
@@ -1659,14 +1640,12 @@ pub async fn media_delete_folder(
     let mut conn = store.conn.lock().await;
     let tx = conn.transaction().map_err(|e| e.to_string())?;
 
-    // Delete from media_files
     tx.execute(
         "DELETE FROM media_files WHERE media_type = ?1 AND (folder = ?2 OR folder LIKE ?3 ESCAPE '#')",
         params![media_type, folder, pattern],
     )
     .map_err(|e| e.to_string())?;
 
-    // Delete from media_folders (including subfolders)
     tx.execute(
         "DELETE FROM media_folders WHERE media_type = ?1 AND (path = ?2 OR parent_path LIKE ?3 ESCAPE '#')",
         params![media_type, folder, format!("{}/%", escape_like(&folder))],
@@ -1697,7 +1676,6 @@ pub async fn media_create_folder(
 ) -> Result<String, String> {
     let parent = parent_folder.unwrap_or_default();
 
-    // Validate folder name
     if folder_name.is_empty()
         || folder_name.contains('/')
         || folder_name.contains('\\')
@@ -1707,18 +1685,15 @@ pub async fn media_create_folder(
         return Err("invalid folder name".to_string());
     }
 
-    // Build the full folder path
     let full_folder = if parent.is_empty() {
         folder_name.clone()
     } else {
         format!("{}/{}", parent, folder_name)
     };
 
-    // Create directory on disk
     let dir = media_folder_dir(&media_type, &full_folder)?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
 
-    // Create database record for the folder (so empty folders are tracked)
     let conn = store.conn.lock().await;
     conn.execute(
         "INSERT OR IGNORE INTO media_folders (name, path, media_type, parent_path) VALUES (?1, ?2, ?3, ?4)",
@@ -1746,7 +1721,6 @@ pub async fn media_rename_folder(
     old_path: String,
     new_name: String,
 ) -> Result<String, String> {
-    // Validate new name
     if new_name.is_empty()
         || new_name.contains('/')
         || new_name.contains('\\')
@@ -1756,45 +1730,34 @@ pub async fn media_rename_folder(
         return Err("invalid folder name".to_string());
     }
 
-    // Build source and destination paths
     let src_dir = media_folder_dir(&media_type, &old_path)?;
 
-    // Compute parent path using string manipulation to avoid platform-specific path separators
-    // old_path uses forward slashes as separator (e.g., "parent/child" or "folder")
     let new_path = if let Some(last_slash) = old_path.rfind('/') {
-        // Has a parent: "parent/child" -> parent = "parent", new_path = "parent/new_name"
         let parent_path = &old_path[..last_slash];
         format!("{}/{}", parent_path, new_name)
     } else {
-        // No parent (root-level folder): "folder" -> new_path = "new_name"
         new_name.clone()
     };
     let dst_dir = media_folder_dir(&media_type, &new_path)?;
 
-    // Check source exists
     if !src_dir.exists() {
         return Err("source folder not found".to_string());
     }
 
-    // Check destination doesn't exist
     if dst_dir.exists() {
         return Err("folder already exists".to_string());
     }
 
-    // Rename directory on disk
     std::fs::rename(&src_dir, &dst_dir).map_err(|e| e.to_string())?;
 
-    // Update database records for the folder and its subfolders
     let mut conn = store.conn.lock().await;
     let tx = conn.transaction().map_err(|e| e.to_string())?;
 
-    // Update the renamed folder
     tx.execute(
         "UPDATE media_folders SET name = ?1, path = ?2 WHERE media_type = ?3 AND path = ?4",
         params![new_name, new_path, media_type, old_path],
     ).map_err(|e| e.to_string())?;
 
-    // Update subfolders' parent_path
     let old_parent_prefix = format!("{}/", old_path);
     let new_parent_prefix = format!("{}/", new_path);
     tx.execute(
@@ -1802,7 +1765,6 @@ pub async fn media_rename_folder(
         params![old_parent_prefix, new_parent_prefix, media_type, format!("{}%", old_parent_prefix)],
     ).map_err(|e| e.to_string())?;
 
-    // Also update media_files folder column for files inside the renamed folder and subfolders
     tx.execute(
         "UPDATE media_files SET folder = REPLACE(folder, ?1, ?2) WHERE media_type = ?3 AND (folder = ?4 OR folder LIKE ?5)",
         params![old_path, new_path, media_type, old_path, format!("{}%", old_parent_prefix)],
@@ -2044,7 +2006,6 @@ pub async fn media_move_file(
     file_path: String,
     target_folder: String,
 ) -> Result<String, String> {
-    // Validate target folder path
     if !target_folder.is_empty() {
         for segment in target_folder.split('/') {
             if segment.is_empty() || segment == "." || segment == ".." || segment.contains('\\') {
@@ -2056,39 +2017,32 @@ pub async fn media_move_file(
     let media_root = media_type_root(&media_type)?;
     let src_path = media_root.join(&file_path);
 
-    // Check source exists
     if !src_path.exists() {
         return Err("source file not found".to_string());
     }
 
-    // Extract file name from source path
     let file_name = src_path
         .file_name()
         .ok_or_else(|| "invalid source file name".to_string())?
         .to_string_lossy()
         .to_string();
 
-    // Build destination path
     let dst_dir = media_folder_dir(&media_type, &target_folder)?;
     std::fs::create_dir_all(&dst_dir).map_err(|e| e.to_string())?;
     let dst_path = dst_dir.join(&file_name);
 
-    // Check destination doesn't exist
     if dst_path.exists() {
         return Err("destination file already exists".to_string());
     }
 
-    // Move file on disk
     std::fs::rename(&src_path, &dst_path).map_err(|e| e.to_string())?;
 
-    // Compute new relative path
     let new_relative_path = if target_folder.is_empty() {
         file_name
     } else {
         format!("{}/{}", target_folder, file_name)
     };
 
-    // Update database
     let conn = store.conn.lock().await;
     conn.execute(
         "UPDATE media_files SET folder = ?1, path = ?2, modified_at = ?3 WHERE path = ?4 AND media_type = ?5",
