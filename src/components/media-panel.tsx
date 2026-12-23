@@ -498,11 +498,14 @@ export function MediaPanel() {
       const activeData = active.data.current;
       const overData = over.data.current;
 
-      // Only handle file drops (not folder drops)
-      if (activeData?.type !== 'file') return;
+      if (!activeData || !overData) return;
+
+      // Only handle file drops (not folder drops) - accept both 'file' and 'media-file' types
+      const type = activeData.type;
+      if (type !== 'file' && type !== 'media-file') return;
 
       const filePath = activeData.filePath;
-      const targetFolder = overData?.folderPath;
+      const targetFolder = overData.folderPath;
 
       // Don't allow dropping into the same folder
       const currentFileFolder = activeData.folder || '';
