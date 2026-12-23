@@ -611,7 +611,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
             let app_handle_clone = app.handle().clone();
             async_runtime::spawn(async move {
-                let listener = TcpListener::bind("0.0.0.0:8080").await.unwrap();
+                let listener = match TcpListener::bind("0.0.0.0:8080").await {
+                    Ok(l) => l,
+                    Err(e) => {
+                        eprintln!("[websocket] Failed to bind to port 8080: {e}");
+                        return;
+                    }
+                };
                 while let Ok((stream, _)) = listener.accept().await {
                     let peer = stream
                         .peer_addr()
@@ -847,6 +853,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             media::media_get_file_info_by_original_url,
             media::media_delete,
             media::media_delete_folder,
+            media::media_create_folder,
+            media::media_rename_folder,
             media::media_update_download_status,
             media::media_sync_themes,
             media::media_list_themes,
