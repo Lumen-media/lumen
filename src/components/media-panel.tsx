@@ -20,6 +20,7 @@ import { DeleteFileAlert } from '@/components/delete-file-alert';
 import { DeleteFolderAlert } from '@/components/delete-folder-alert';
 import { FileListItem } from '@/components/file-list-item';
 import { FolderListItem } from '@/components/folder-list-item';
+import { getFileIcon } from '@/lib/file-icons';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -28,7 +29,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
-import { DndContext, DragEndEvent, pointerWithin } from '@dnd-kit/core';
+import { DndContext, DragEndEvent, DragOverlay, pointerWithin, useDndContext } from '@dnd-kit/core';
 
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useAnnounce } from '@/hooks/use-announce';
@@ -61,6 +62,50 @@ const mediaItems = [
   { id: 'image' as MediaType, label: 'Image', icon: ImageIcon },
   { id: 'files' as MediaType, label: 'Files', icon: FolderOpen },
 ];
+
+// Dragged file preview component for DragOverlay
+function DraggedFilePreview() {
+  // Use useDndContext to get the active draggable
+  // Note: This component must be a child of DragOverlay
+  const { active } = useDndContext();
+
+  if (!active?.data?.current) return null;
+
+  const { folder, file } = active.data.current;
+
+  if (active.data.current.type !== 'file' || !file) return null;
+
+  const { t } = useTranslation();
+  const Icon = getFileIcon(file.extension);
+
+  return (
+    <div
+      style={{
+        opacity: 0.5,
+        pointerEvents: 'none',
+        width: '100%',
+        maxWidth: 400,
+      }}
+    >
+      <div className="flex items-center gap-3 w-full min-w-0 p-3 bg-card border border-border rounded-lg shadow-lg">
+        <div className="flex items-center justify-center w-10 h-10 bg-muted rounded-lg shrink-0">
+          <Icon className="size-6" aria-hidden="true" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="font-medium truncate">{file.title || file.name}</p>
+          <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
+            {file.originalUrl && (
+              <span className="h-4 rounded px-1.5 text-[10px] bg-secondary text-secondary-foreground">
+                {t('YouTube')}
+              </span>
+            )}
+            <span>{folder ? `📁 ${folder}` : t('Root')}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function MediaPanel() {
   const { t } = useTranslation();
@@ -756,6 +801,9 @@ export function MediaPanel() {
                           })}
                         </div>
                       </ScrollArea>
+                      <DragOverlay>
+                        <DraggedFilePreview />
+                      </DragOverlay>
                     </DndContext>
                   )}
                 </div>
