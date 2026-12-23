@@ -5,6 +5,7 @@ import {
   ChevronRight,
   FileText,
   FolderOpen,
+  FolderPlus,
   Headphones,
   Image as ImageIcon,
   Music,
@@ -21,6 +22,13 @@ import { FileListItem } from '@/components/file-list-item';
 import { FolderListItem } from '@/components/folder-list-item';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu';
+
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useAnnounce } from '@/hooks/use-announce';
 import { useTranslation } from '@/lib/i18n';
@@ -45,12 +53,12 @@ import { useQueueStore } from '@/stores/queue-store';
 import { InputGroup, InputGroupAddon, InputGroupInput } from './ui/input-group';
 
 const mediaItems = [
-  { id: 'lyrics' as MediaType, label: 'mediaType.lyrics', icon: Music },
-  { id: 'video' as MediaType, label: 'mediaType.video', icon: Video },
-  { id: 'text' as MediaType, label: 'mediaType.text', icon: FileText },
-  { id: 'audio' as MediaType, label: 'mediaType.audio', icon: Headphones },
-  { id: 'image' as MediaType, label: 'mediaType.image', icon: ImageIcon },
-  { id: 'files' as MediaType, label: 'mediaType.files', icon: FolderOpen },
+  { id: 'lyrics' as MediaType, label: 'Lyrics', icon: Music },
+  { id: 'video' as MediaType, label: 'Video', icon: Video },
+  { id: 'text' as MediaType, label: 'Text', icon: FileText },
+  { id: 'audio' as MediaType, label: 'Audio', icon: Headphones },
+  { id: 'image' as MediaType, label: 'Image', icon: ImageIcon },
+  { id: 'files' as MediaType, label: 'Files', icon: FolderOpen },
 ];
 
 export function MediaPanel() {
@@ -377,6 +385,20 @@ export function MediaPanel() {
     setFiles((prevFiles) => prevFiles.filter((file) => file.path !== filePath));
   };
 
+  const handleCreateFolder = async () => {
+    if (!activeMedia) return;
+
+    const defaultName = t('New folder');
+    try {
+      const parentFolder = currentFolder || undefined;
+      const createdPath = await fileManagementService.createFolder(activeMedia, defaultName, parentFolder);
+      toast.success(t('Folder created: {{name}}', { name: createdPath }));
+    } catch (error) {
+      console.error('Failed to create folder:', error);
+      toast.error(t('Failed to create folder'));
+    }
+  };
+
   const handleRetry = () => {
     if (activeMedia) {
       loadFiles();
@@ -580,123 +602,135 @@ export function MediaPanel() {
                   aria-hidden="true"
                 />
               </Button>
+
             </div>
 
-            <div
-              className="flex-1 overflow-hidden"
-              role="region"
-              aria-labelledby="media-type-heading"
-              aria-live="polite"
-              aria-busy={isLoading}
-            >
-              {isLoading ? (
+            <ContextMenu>
+              <ContextMenuTrigger className="flex-1 overflow-hidden">
                 <div
-                  className="flex items-center justify-center h-32"
-                  role="status"
-                  aria-label={t('Loading files...')}
+                  className="flex-1 overflow-hidden"
+                  role="region"
+                  aria-labelledby="media-type-heading"
+                  aria-live="polite"
+                  aria-busy={isLoading}
                 >
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-                  <span className="sr-only">{t('Loading files...')}</span>
-                </div>
-              ) : error ? (
-                <div
-                  className="flex flex-col items-center justify-center h-32 gap-3"
-                  role="alert"
-                  aria-live="assertive"
-                >
-                  <p className="text-destructive text-center">{error}</p>
-                  <Button
-                    onClick={handleRetry}
-                    variant="outline"
-                    size="sm"
-                    aria-label={t('Retry loading files')}
-                  >
-                    {t('Retry')}
-                  </Button>
-                </div>
-              ) : folders.length === 0 && files.length === 0 ? (
-                <div className="flex items-center justify-center h-32" role="status">
-                  <p className="text-muted-foreground">
-                    {searchQuery ? t('No files match your search') : t('No files in this folder')}
-                  </p>
-                </div>
-              ) : (
-                <ScrollArea
-                  ref={parentRef}
-                  className="h-full"
-                  viewportProps={{
-                    onKeyDown: handleKeyDown,
-                    tabIndex: 0,
-                    role: 'listbox',
-                    'aria-label': t('{{label}} list', { label: currentItem?.label || 'files' }),
-                  }}
-                >
-                  <div
-                    style={{
-                      height: `${virtualizer.getTotalSize()}px`,
-                      width: '100%',
-                      position: 'relative',
-                    }}
-                  >
-                    {virtualizer.getVirtualItems().map((virtualItem) => {
-                      const item = items[virtualItem.index];
-                      return (
-                        <div
-                          key={virtualItem.key}
-                          ref={virtualizer.measureElement}
-                          data-index={virtualItem.index}
-                          style={{
-                            position: 'absolute',
-                            top: 0,
-                            left: 0,
-                            width: '100%',
-                            transform: `translateY(${virtualItem.start}px)`,
-                          }}
-                        >
-                          <div className="px-2 py-1">
-                            {item.kind === 'folder' ? (
-                              <FolderListItem
-                                folder={item.folder}
-                                isFocused={virtualItem.index === focusedIndex}
-                                onClick={handleEnterFolder}
-                                onAddToQueue={handleFolderAddToQueue}
-                              />
-                            ) : (
-                              <FileListItem
-                                file={item.file}
-                                mediaType={activeMedia}
-                                isFocused={virtualItem.index === focusedIndex}
-                                onClick={(file) => {
-                                  if (activeMedia === 'lyrics') {
-                                    useLyricEditStore.getState().loadLyric(file.path);
-                                    // A single click loads the lyric into the editor view.
-                                    navigate({ to: '/edit' });
-                                  }
+                  {isLoading ? (
+                    <div
+                      className="flex items-center justify-center h-32"
+                      role="status"
+                      aria-label={t('Loading files...')}
+                    >
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+                      <span className="sr-only">{t('Loading files...')}</span>
+                    </div>
+                  ) : error ? (
+                    <div
+                      className="flex flex-col items-center justify-center h-32 gap-3"
+                      role="alert"
+                      aria-live="assertive"
+                    >
+                      <p className="text-destructive text-center">{error}</p>
+                      <Button
+                        onClick={handleRetry}
+                        variant="outline"
+                        size="sm"
+                        aria-label={t('Retry loading files')}
+                      >
+                        {t('Retry')}
+                      </Button>
+                    </div>
+                  ) : folders.length === 0 && files.length === 0 ? (
+                    <div className="flex items-center justify-center h-32 w-full" role="status">
+                      <p className="text-muted-foreground">
+                        {searchQuery ? t('No files match your search') : t('No files in this folder')}
+                      </p>
+                    </div>
+                  ) : (
+                    <ScrollArea
+                      ref={parentRef}
+                      className="h-full"
+                      viewportProps={{
+                        onKeyDown: handleKeyDown,
+                        tabIndex: 0,
+                        role: 'listbox',
+                        'aria-label': t('{{label}} list', { label: currentItem?.label || 'files' }),
+                      }}
+                    >
+                      <div
+                        style={{
+                          height: `${virtualizer.getTotalSize()}px`,
+                          width: '100%',
+                          position: 'relative',
+                        }}
+                      >
+                        {virtualizer.getVirtualItems().map((virtualItem) => {
+                          const item = items[virtualItem.index];
+                          return (
+                            <div
+                              key={virtualItem.key}
+                              ref={virtualizer.measureElement}
+                              data-index={virtualItem.index}
+                              style={{
+                                position: 'absolute',
+                                top: 0,
+                                left: 0,
+                                width: '100%',
+                                transform: `translateY(${virtualItem.start}px)`,
+                              }}
+                            >
+                              <div className="px-2 py-1">
+                                {item.kind === 'folder' ? (
+                                  <FolderListItem
+                                    folder={item.folder}
+                                    isFocused={virtualItem.index === focusedIndex}
+                                    onClick={handleEnterFolder}
+                                    onAddToQueue={handleFolderAddToQueue}
+                                    mediaType={activeMedia ?? undefined}
+                                  />
+                                ) : (
+                                  <FileListItem
+                                    file={item.file}
+                                    mediaType={activeMedia}
+                                    isFocused={virtualItem.index === focusedIndex}
+                                    onClick={(file) => {
+                                      if (activeMedia === 'lyrics') {
+                                        useLyricEditStore.getState().loadLyric(file.path);
+                                        // A single click loads the lyric into the editor view.
+                                        navigate({ to: '/edit' });
+                                      }
 
-                                  const ext = file.extension?.toLowerCase() ?? '';
-                                  const extWithDot = ext.startsWith('.') ? ext : `.${ext}`;
-                                  const isPpt = extWithDot === '.ppt' || extWithDot === '.pptx';
-                                  if (
-                                    activeMedia === 'presentation' ||
-                                    (activeMedia === 'files' && isPpt)
-                                  ) {
-                                    activatePresentation(file.path);
-                                  }
-                                }}
-                                onDoubleClick={handleFileDoubleClick}
-                                onEdit={activeMedia === 'lyrics' ? handleFileEdit : undefined}
-                                onPlayNext={handlePlayNext}
-                                onAddToQueue={handleAddToQueue}
-                              />
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </ScrollArea>
-              )}
-            </div>
+                                      const ext = file.extension?.toLowerCase() ?? '';
+                                      const extWithDot = ext.startsWith('.') ? ext : `.${ext}`;
+                                      const isPpt = extWithDot === '.ppt' || extWithDot === '.pptx';
+                                      if (
+                                        activeMedia === 'presentation' ||
+                                        (activeMedia === 'files' && isPpt)
+                                      ) {
+                                        activatePresentation(file.path);
+                                      }
+                                    }}
+                                    onDoubleClick={handleFileDoubleClick}
+                                    onEdit={activeMedia === 'lyrics' ? handleFileEdit : undefined}
+                                    onPlayNext={handlePlayNext}
+                                    onAddToQueue={handleAddToQueue}
+                                  />
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </ScrollArea>
+                  )}
+                </div>
+              </ContextMenuTrigger>
+              <ContextMenuContent side="bottom">
+                <ContextMenuItem onClick={handleCreateFolder}>
+                  <FolderPlus className="h-4 w-4" aria-hidden="true" />
+                  {t('Create new folder')}
+                </ContextMenuItem>
+              </ContextMenuContent>
+            </ContextMenu>
           </>
         ) : (
           <nav className="flex flex-col gap-1" aria-label={t('Media categories')}>
