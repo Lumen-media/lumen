@@ -1,5 +1,6 @@
 import { useDraggable } from '@dnd-kit/core';
 import {
+  ArrowUp,
   Download,
   File,
   FileText,
@@ -31,6 +32,7 @@ import { useTranslation } from '@/lib/i18n';
 import { ipc } from '@/lib/ipc';
 import type { FileInfo, MediaType } from '@/services';
 import { lumenUrl } from '@/services/lumen-url';
+import { fileManagementService } from '@/services';
 import { useDeleteFileStore } from '@/stores/delete-file-store';
 import { useDownloadStore } from '@/stores/download-store';
 
@@ -183,6 +185,21 @@ export function FileListItem({
     }
   };
 
+  const handleMoveToParent = async () => {
+    if (!file.folder || !mediaType) return;
+    try {
+      // Move to parent folder (empty string = root, or parent path)
+      const parentFolder = file.folder.includes('/')
+        ? file.folder.substring(0, file.folder.lastIndexOf('/'))
+        : '';
+      await fileManagementService.moveFile(mediaType, file.path, parentFolder);
+      toast.success(t('File moved to {{folder}}', { folder: parentFolder || t('Root') }));
+    } catch (error) {
+      console.error('Failed to move file:', error);
+      toast.error(t('Failed to move file'));
+    }
+  };
+
   const handleDeleteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     openDeleteDialog(file);
@@ -325,6 +342,12 @@ export function FileListItem({
           <ContextMenuItem onClick={handleOpenFolder}>
             <FolderOpen className="h-4 w-4" aria-hidden="true" />
             {t('Open folder')}
+          </ContextMenuItem>
+        )}
+        {file.folder && mediaType && (
+          <ContextMenuItem onClick={handleMoveToParent}>
+            <ArrowUp className="h-4 w-4" aria-hidden="true" />
+            {t('Move to parent folder')}
           </ContextMenuItem>
         )}
         {urlMedia &&
