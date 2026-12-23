@@ -90,7 +90,7 @@ function LayoutComponent() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   return (
@@ -183,7 +183,7 @@ function LayoutComponent() {
 
       <DragOverlay>
         {dragFile && (
-          <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-card border border-border shadow-lg min-w-[200px]">
+          <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-card border border-border shadow-lg min-w-50">
             <Presentation className="size-5 text-muted-foreground shrink-0" />
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-sm leading-tight line-clamp-1">
