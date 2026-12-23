@@ -2,9 +2,14 @@ import {
   DndContext,
   type DragEndEvent,
   DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
   pointerWithin,
   useDndContext,
+  useSensor,
+  useSensors,
 } from '@dnd-kit/core';
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { useNavigate } from '@tanstack/react-router';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
@@ -76,11 +81,11 @@ function DraggedFilePreview() {
 
   if (!active?.data?.current) return null;
 
-  const { folder, file } = active.data.current;
+  const { type, folder, title, name, extension, originalUrl } = active.data.current;
 
-  if (active.data.current.type !== 'file' || !file) return null;
+  if (type !== 'file' || !name) return null;
 
-  const Icon = getFileIcon(file.extension);
+  const Icon = getFileIcon(extension);
 
   return (
     <div
@@ -96,9 +101,9 @@ function DraggedFilePreview() {
           <Icon className="size-6" aria-hidden="true" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="font-medium truncate">{file.title || file.name}</p>
+          <p className="font-medium truncate">{title || name}</p>
           <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
-            {file.originalUrl && (
+            {originalUrl && (
               <span className="h-4 rounded px-1.5 text-[10px] bg-secondary text-secondary-foreground">
                 {t('YouTube')}
               </span>
@@ -225,6 +230,18 @@ export function MediaPanel() {
   const parentRef = useRef<HTMLDivElement>(null);
 
   const searching = searchQuery.trim().length > 0;
+
+  // Configure sensors for drag and drop (required for DragOverlay to work)
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   const items = useMemo(() => {
     if (searching) {
@@ -755,7 +772,11 @@ export function MediaPanel() {
                       </p>
                     </div>
                   ) : (
-                    <DndContext collisionDetection={pointerWithin} onDragEnd={handleDragEnd}>
+                    <DndContext
+                      sensors={sensors}
+                      collisionDetection={pointerWithin}
+                      onDragEnd={handleDragEnd}
+                    >
                       <ScrollArea
                         ref={parentRef}
                         className="h-full"
