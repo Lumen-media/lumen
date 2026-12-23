@@ -1,4 +1,5 @@
 import { remove } from '@tauri-apps/plugin-fs';
+import { ipc } from '@/lib/ipc';
 import { downloadService } from './download-service';
 import { fileInitService } from './file-init-service';
 import { mediaDbService } from './media-db-service';
@@ -63,6 +64,24 @@ export interface FileManagementService {
    * @param folder - Relative subfolder path to delete
    */
   deleteFolder(mediaType: MediaType, folder: string): Promise<void>;
+
+  /**
+   * Create a new subfolder in a media type directory
+   * @param mediaType - The media type folder
+   * @param folderName - Name of the new folder
+   * @param parentFolder - Optional parent folder path ('' = root)
+   * @returns Promise resolving to the created folder's relative path
+   */
+  createFolder(mediaType: MediaType, folderName: string, parentFolder?: string): Promise<string>;
+
+  /**
+   * Rename a folder in a media type directory
+   * @param mediaType - The media type folder
+   * @param oldPath - Current relative path of the folder
+   * @param newName - New name for the folder
+   * @returns Promise resolving to the new relative path
+   */
+  renameFolder(mediaType: MediaType, oldPath: string, newName: string): Promise<string>;
 
   /**
    * Sync the DB with the actual filesystem for a media type, then return the updated list
@@ -172,6 +191,18 @@ class FileManagementServiceImpl implements FileManagementService {
 
   async deleteFolder(mediaType: MediaType, folder: string): Promise<void> {
     await mediaDbService.deleteFolder(mediaType, folder);
+  }
+
+  async createFolder(mediaType: MediaType, folderName: string, parentFolder?: string): Promise<string> {
+    const createdPath = await ipc('media_create_folder', { mediaType, folderName, parentFolder: parentFolder ?? null });
+    window.dispatchEvent(new CustomEvent('lumen:media-files-changed'));
+    return createdPath;
+  }
+
+  async renameFolder(mediaType: MediaType, oldPath: string, newName: string): Promise<string> {
+    const newPath = await ipc('media_rename_folder', { mediaType, oldPath, newName });
+    window.dispatchEvent(new CustomEvent('lumen:media-files-changed'));
+    return newPath;
   }
 
   async refreshFiles(mediaType: MediaType): Promise<FileInfo[]> {
