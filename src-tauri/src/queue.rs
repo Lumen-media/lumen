@@ -987,7 +987,6 @@ pub async fn queue_add_playlist_url_to_queue(
     let total = entries.len();
     let mut added_count = 0;
 
-    // Build files list first, then insert in batch with single lock
     let now = remote::now_ms();
     let mut files: Vec<QueueFileInput> = Vec::with_capacity(total);
 
@@ -1034,11 +1033,9 @@ pub async fn queue_add_playlist_url_to_queue(
         });
     }
 
-    // Single lock for all insertions with position adjustment
     {
         let mut conn = store.conn.lock().await;
         
-        // Get current queue length to position new items at end
         let start_position = load_rows(&conn)?.len() as i64 + 1;
         
         for (index, file) in files.into_iter().enumerate() {
@@ -1048,7 +1045,6 @@ pub async fn queue_add_playlist_url_to_queue(
         }
     }
 
-    // Emit event for frontend to refresh (redundancy with store's loadFromDb)
     let _ = app.emit("queue-changed", serde_json::json!({
         "addedCount": added_count,
         "type": "playlist"

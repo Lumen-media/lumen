@@ -289,7 +289,6 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
       void broadcastPlayerSync(get, 'stop');
       ipc('push_stream_blank').catch(() => {});
 
-      // Gate: only auto-advance to the next queue item if the toggle is enabled
       if (autoAdvance) {
         const result = useQueueEntriesStore.getState().advanceQueue(get().currentFilePath);
         if (result.type === 'play') {
@@ -301,8 +300,6 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
       if (!endedNaturally) return;
 
       if (hasOtherPresentedContent()) {
-        // Presented content keeps the window on screen, and the media stays
-        // loaded so play/pause keeps controlling it underneath the overlay.
         set({
           isPlaying: false,
           isScreenOpen: true,
@@ -330,8 +327,6 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     });
 
     const unlistenPlayPause = listen('play-pause', () => {
-      // Local play/pause commands round-trip through the WebSocket, so the
-      // echo must not toggle the state a second time.
       if (pendingPlayPause) {
         pendingPlayPause = false;
         return;
@@ -352,8 +347,6 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
       const filePath = normalizeMediaSource(event.payload.url);
       const seekTime = Number(event.payload.time) || 0;
       const mediaType = getMediaTypeFromPath(filePath);
-      // A visual track replaces whatever was being presented; audio keeps the
-      // current overlay so lyrics remain on screen across tracks.
       const replacesPresentation = mediaType === 'video';
       set({
         isPlaying: true,
@@ -574,8 +567,6 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
 
     const existing = await getMediaWindow();
     if (!existing) {
-      // The media window owns video playback: reopen it with the current media
-      // instead of spawning an empty player that can never be started.
       if (currentFilePath && localMediaType === 'video') {
         await get().loadFile(currentFilePath, localTime);
         return;
@@ -594,8 +585,6 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     if (get().ws?.readyState === WebSocket.OPEN) {
       sendWs({ event: 'play_pause' });
     } else {
-      // Without a socket the command would be lost; drive the player window
-      // directly so presented content never blocks playback controls.
       emit('play-pause').catch(() => {});
     }
     set({ isPlaying: nextPlaying });
@@ -688,8 +677,6 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     if (!existing) {
       if (localMediaType !== 'video') return;
       const { currentFilePath, localTime } = get();
-      // The window may have been closed while media was loaded; reopen it with
-      // that media instead of spawning an empty player that can never start.
       if (currentFilePath) {
         await get().loadFile(currentFilePath, localTime);
         return;
@@ -878,7 +865,6 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
       ]);
 
       if (!path) {
-        // Load autoAdvance on app start even if no media
         if (autoAdvance !== undefined) {
           set({ autoAdvance: autoAdvance === 'true' });
         }

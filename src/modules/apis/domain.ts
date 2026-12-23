@@ -166,9 +166,11 @@ export function createQueueHostAPI(): QueueHostAPI {
       store.setEntries([...store.entries, entry]);
     },
     async addUrl(input) {
-      // Playlists: the module sends only the playlist URL/ID — the host
-      // expands it (yt-dlp) and enqueues the videos one by one.
-      const playlistUrl = input.playlistUrl ?? (input.playlistId ? `https://www.youtube.com/playlist?list=${input.playlistId}` : undefined);
+      const playlistUrl =
+        input.playlistUrl ??
+        (input.playlistId
+          ? `https://www.youtube.com/playlist?list=${input.playlistId}`
+          : undefined);
       if (playlistUrl) {
         await useQueueStore.getState().addPlaylistToQueue(playlistUrl);
         return;
@@ -226,8 +228,6 @@ export function createLibraryHostAPI(): LibraryHostAPI {
       return lumenUrl(path, { w: size ?? 200 });
     },
     async addUrl(input) {
-      // Playlists: the host expands the playlist into a virtual library folder
-      // (sanitized playlist title at root level, no physical directory) containing all videos.
       if (input.playlistUrl) {
         await mediaDbService.insertPlaylist(input.playlistUrl);
         return {
@@ -529,8 +529,6 @@ async function ensureSurfaceWindow(moduleId: string, options?: SurfaceWindowOpti
       win = await WebviewWindow.getByLabel(label).catch(() => null);
       if (win) {
         await win.show().catch(() => {});
-        // Maximize after showing: the flag set on a hidden window does not
-        // always stick on Windows/WebView2.
         if (wantsMaximized(options)) await win.maximize().catch(() => {});
         await win.setFocus().catch(() => {});
       }
@@ -802,8 +800,6 @@ export function createThemesHostAPI(moduleId: string): ThemesHostAPI {
       const profileBg = profiles.find((p) => p.id === activeProfileId)?.defaultBackground;
       if (!profileBg) return null;
 
-      // Generators travel as a `lumen-bg://` URI: modules need a `src` they can
-      // keep and echo back, and the host renders it from that string.
       if (profileBg.type === 'generator') {
         return {
           src: encodeBackgroundUri(profileBg),
@@ -852,8 +848,6 @@ export function createThemesHostAPI(moduleId: string): ThemesHostAPI {
       const unsub = useProfileStore.subscribe((state) => {
         const profile = state.profiles.find((p) => p.id === state.activeProfileId);
         const bg = profile?.defaultBackground ?? null;
-        // The URI changes with the generator parameters, so a preset edit also
-        // reaches modules as a background change.
         const key = toRef(bg)?.src ?? null;
         if (key === lastSrc) return;
         lastSrc = key;

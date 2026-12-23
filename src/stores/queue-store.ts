@@ -334,7 +334,6 @@ useQueueStore.subscribe((state, previous) => {
   }
 });
 
-// Listen for queue changes from Rust (e.g., playlist expansion)
 if (typeof window !== 'undefined') {
   window.addEventListener('queue-changed', () => {
     useQueueStore.getState().loadFromDb();
