@@ -1,15 +1,3 @@
-import {
-  DndContext,
-  type DragEndEvent,
-  DragOverlay,
-  KeyboardSensor,
-  PointerSensor,
-  pointerWithin,
-  useDndContext,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
-import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { useNavigate } from '@tanstack/react-router';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
@@ -42,8 +30,7 @@ import {
 } from '@/components/ui/context-menu';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useAnnounce } from '@/hooks/use-announce';
-import { getFileIcon } from '@/lib/file-icons';
-import { t, useTranslation } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import { ensureMediaWindow } from '@/lib/present-window';
 import { selectPresentationPreview } from '@/lib/presentation-preview';
 import { cn } from '@/lib/utils';
@@ -56,7 +43,6 @@ import {
   type MediaType,
   mediaDbService,
 } from '@/services';
-import { lumenUrl } from '@/services/lumen-url';
 import { useDeleteFolderStore } from '@/stores/delete-folder-store';
 import { useLyricEditStore } from '@/stores/lyric-edit-store';
 import { useLyricModalStore } from '@/stores/lyric-modal-store';
@@ -73,94 +59,6 @@ const mediaItems = [
   { id: 'image' as MediaType, label: 'Image', icon: ImageIcon },
   { id: 'files' as MediaType, label: 'Files', icon: FolderOpen },
 ];
-
-function DraggedFilePreview() {
-  const { active } = useDndContext();
-
-  if (!active?.data?.current) return null;
-
-  const data = active.data.current;
-  const type = data.type;
-  if (type !== 'media-file' && type !== 'file') return null;
-
-  const { file, folder, title, name, extension, originalUrl, thumbnailPath, remoteThumbnailUrl } =
-    data;
-
-  const fileInfo = file ?? {
-    path: data.filePath,
-    folder: folder || '',
-    title: title || name,
-    name: name || '',
-    extension: extension || '',
-    originalUrl: originalUrl,
-    thumbnailPath: thumbnailPath,
-    remoteThumbnailUrl: remoteThumbnailUrl,
-    size: 0,
-    modifiedAt: new Date().toISOString(),
-  };
-
-  const Icon = getFileIcon(fileInfo.extension);
-  const isThumbnailType = ['video', 'image'].includes(data.mediaType || '');
-
-  let thumbSrc: string | null = null;
-  let thumbFailed = false;
-  if (isThumbnailType) {
-    if (fileInfo.extension !== 'url' && !fileInfo.originalUrl) {
-      thumbSrc = lumenUrl(fileInfo.path, { w: 200 });
-    } else if (fileInfo.thumbnailPath) {
-      thumbSrc = lumenUrl(fileInfo.thumbnailPath, { w: 200 });
-    } else if (fileInfo.remoteThumbnailUrl) {
-      thumbSrc = fileInfo.remoteThumbnailUrl;
-    } else {
-      thumbFailed = true;
-    }
-  }
-
-  return (
-    <div
-      style={{
-        opacity: 0.9,
-        pointerEvents: 'none',
-        width: '100%',
-        maxWidth: 400,
-      }}
-    >
-      <div className="flex items-start gap-3 w-full min-w-0 p-3 bg-card border border-border rounded-lg shadow-lg">
-        {isThumbnailType && !thumbFailed ? (
-          <div className="h-10 aspect-video rounded overflow-hidden bg-muted shrink-0">
-            {thumbSrc ? (
-              <img
-                src={thumbSrc}
-                alt=""
-                className="w-full h-full object-cover"
-                aria-hidden="true"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center">
-                <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="flex items-center justify-center w-10 h-10 bg-muted rounded-lg shrink-0">
-            <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
-          </div>
-        )}
-        <div className="flex-1 min-w-0">
-          <p className="font-medium truncate">{fileInfo.title || fileInfo.name}</p>
-          <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
-            {fileInfo.originalUrl && (
-              <span className="h-4 rounded px-1.5 text-[10px] bg-secondary text-secondary-foreground">
-                {t('YouTube')}
-              </span>
-            )}
-            {fileInfo.folder && <span>📁 {fileInfo.folder}</span>}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export function MediaPanel() {
   const { t } = useTranslation();
@@ -276,17 +174,6 @@ export function MediaPanel() {
   const parentRef = useRef<HTMLDivElement>(null);
 
   const searching = searchQuery.trim().length > 0;
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-  );
 
   const items = useMemo(() => {
     if (searching) {
@@ -532,36 +419,6 @@ export function MediaPanel() {
       loadFiles();
     }
   };
-
-  const handleDragEnd = useCallback(
-    async (event: DragEndEvent) => {
-      const { active, over } = event;
-      if (!over || !activeMedia) return;
-
-      const activeData = active.data.current;
-      const overData = over.data.current;
-
-      if (!activeData || !overData) return;
-
-      const type = activeData.type;
-      if (type !== 'file' && type !== 'media-file') return;
-
-      const filePath = activeData.filePath;
-      const targetFolder = overData.folderPath;
-
-      const currentFileFolder = activeData.folder || '';
-      if (currentFileFolder === targetFolder) return;
-
-      try {
-        await fileManagementService.moveFile(activeMedia, filePath, targetFolder || '');
-        toast.success(t('File moved to {{folder}}', { folder: targetFolder || t('Root') }));
-      } catch (error) {
-        console.error('Failed to move file:', error);
-        toast.error(t('Failed to move file'));
-      }
-    },
-    [activeMedia, t]
-  );
 
   const handleRefresh = async () => {
     if (!activeMedia) return;
@@ -816,92 +673,83 @@ export function MediaPanel() {
                       </p>
                     </div>
                   ) : (
-                    <DndContext
-                      sensors={sensors}
-                      collisionDetection={pointerWithin}
-                      onDragEnd={handleDragEnd}
+                    <ScrollArea
+                      ref={parentRef}
+                      className="h-full"
+                      viewportProps={{
+                        onKeyDown: handleKeyDown,
+                        tabIndex: 0,
+                        role: 'listbox',
+                        'aria-label': t('{{label}} list', {
+                          label: currentItem?.label || 'files',
+                        }),
+                      }}
                     >
-                      <ScrollArea
-                        ref={parentRef}
-                        className="h-full"
-                        viewportProps={{
-                          onKeyDown: handleKeyDown,
-                          tabIndex: 0,
-                          role: 'listbox',
-                          'aria-label': t('{{label}} list', {
-                            label: currentItem?.label || 'files',
-                          }),
+                      <div
+                        style={{
+                          height: `${virtualizer.getTotalSize()}px`,
+                          width: '100%',
+                          position: 'relative',
                         }}
                       >
-                        <div
-                          style={{
-                            height: `${virtualizer.getTotalSize()}px`,
-                            width: '100%',
-                            position: 'relative',
-                          }}
-                        >
-                          {virtualizer.getVirtualItems().map((virtualItem) => {
-                            const item = items[virtualItem.index];
-                            return (
-                              <div
-                                key={virtualItem.key}
-                                ref={virtualizer.measureElement}
-                                data-index={virtualItem.index}
-                                style={{
-                                  position: 'absolute',
-                                  top: 0,
-                                  left: 0,
-                                  width: '100%',
-                                  transform: `translateY(${virtualItem.start}px)`,
-                                }}
-                              >
-                                <div className="px-2 py-1">
-                                  {item.kind === 'folder' ? (
-                                    <FolderListItem
-                                      folder={item.folder}
-                                      isFocused={virtualItem.index === focusedIndex}
-                                      onClick={handleEnterFolder}
-                                      onAddToQueue={handleFolderAddToQueue}
-                                      mediaType={activeMedia ?? undefined}
-                                    />
-                                  ) : (
-                                    <FileListItem
-                                      file={item.file}
-                                      mediaType={activeMedia}
-                                      isFocused={virtualItem.index === focusedIndex}
-                                      onClick={(file) => {
-                                        if (activeMedia === 'lyrics') {
-                                          useLyricEditStore.getState().loadLyric(file.path);
-                                          navigate({ to: '/edit' });
-                                        }
+                        {virtualizer.getVirtualItems().map((virtualItem) => {
+                          const item = items[virtualItem.index];
+                          return (
+                            <div
+                              key={virtualItem.key}
+                              ref={virtualizer.measureElement}
+                              data-index={virtualItem.index}
+                              style={{
+                                position: 'absolute',
+                                top: 0,
+                                left: 0,
+                                width: '100%',
+                                transform: `translateY(${virtualItem.start}px)`,
+                              }}
+                            >
+                              <div className="px-2 py-1">
+                                {item.kind === 'folder' ? (
+                                  <FolderListItem
+                                    folder={item.folder}
+                                    isFocused={virtualItem.index === focusedIndex}
+                                    onClick={handleEnterFolder}
+                                    onAddToQueue={handleFolderAddToQueue}
+                                    mediaType={activeMedia ?? undefined}
+                                  />
+                                ) : (
+                                  <FileListItem
+                                    file={item.file}
+                                    mediaType={activeMedia}
+                                    isFocused={virtualItem.index === focusedIndex}
+                                    onClick={(file) => {
+                                      if (activeMedia === 'lyrics') {
+                                        useLyricEditStore.getState().loadLyric(file.path);
+                                        navigate({ to: '/edit' });
+                                      }
 
-                                        const ext = file.extension?.toLowerCase() ?? '';
-                                        const extWithDot = ext.startsWith('.') ? ext : `.${ext}`;
-                                        const isPpt =
-                                          extWithDot === '.ppt' || extWithDot === '.pptx';
-                                        if (
-                                          activeMedia === 'presentation' ||
-                                          (activeMedia === 'files' && isPpt)
-                                        ) {
-                                          activatePresentation(file.path);
-                                        }
-                                      }}
-                                      onDoubleClick={handleFileDoubleClick}
-                                      onEdit={activeMedia === 'lyrics' ? handleFileEdit : undefined}
-                                      onPlayNext={handlePlayNext}
-                                      onAddToQueue={handleAddToQueue}
-                                    />
-                                  )}
-                                </div>
+                                      const ext = file.extension?.toLowerCase() ?? '';
+                                      const extWithDot = ext.startsWith('.') ? ext : `.${ext}`;
+                                      const isPpt =
+                                        extWithDot === '.ppt' || extWithDot === '.pptx';
+                                      if (
+                                        activeMedia === 'presentation' ||
+                                        (activeMedia === 'files' && isPpt)
+                                      ) {
+                                        activatePresentation(file.path);
+                                      }
+                                    }}
+                                    onDoubleClick={handleFileDoubleClick}
+                                    onEdit={activeMedia === 'lyrics' ? handleFileEdit : undefined}
+                                    onPlayNext={handlePlayNext}
+                                    onAddToQueue={handleAddToQueue}
+                                  />
+                                )}
                               </div>
-                            );
-                          })}
-                        </div>
-                      </ScrollArea>
-                      <DragOverlay>
-                        <DraggedFilePreview />
-                      </DragOverlay>
-                    </DndContext>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </ScrollArea>
                   )}
                 </div>
               </ContextMenuTrigger>

@@ -162,6 +162,7 @@ export function FileListItem({
       name: file.name,
       extension: file.extension,
       originalUrl: file.originalUrl,
+      mediaType: mediaType,
     },
   });
 
