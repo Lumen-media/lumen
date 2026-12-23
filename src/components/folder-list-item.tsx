@@ -14,6 +14,7 @@ import { ipc } from '@/lib/ipc';
 import type { MediaFolder } from '@/services';
 import { isVirtualFolder } from '@/services';
 import { useDeleteFolderStore } from '@/stores/delete-folder-store';
+import { useDroppable } from '@dnd-kit/core';
 import { useRef, useState, useCallback } from 'react';
 import { toast } from 'sonner';
 
@@ -39,6 +40,22 @@ export function FolderListItem({
 
   // Detect virtual playlist folders (no physical filesystem path)
   const isVirtualPlaylistFolder = isVirtualFolder(folder);
+
+  // Drag and drop - make folder a drop target
+  const {
+    setNodeRef,
+    isOver: isDropOver,
+  } = useDroppable({
+    id: `folder-${folder.folder || 'root'}`,
+    data: {
+      folderPath: folder.folder || '',
+      mediaType: mediaType || '',
+    },
+  });
+
+  // We need to listen for the drop event on the droppable
+  // Since useDroppable doesn't provide an onDrop callback directly,
+  // we'll handle this at the DndContext level in media-panel.tsx
 
   const handleDeleteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -122,8 +139,11 @@ export function FolderListItem({
         <ContextMenuTrigger>
           <div className="flex items-center gap-1 w-full min-w-0">
             <Button
+              ref={setNodeRef}
               variant="ghost"
-              className={`w-full justify-start text-left p-3 h-auto ${isFocused ? 'ring-2 ring-ring' : ''}`}
+              className={`w-full justify-start text-left p-3 h-auto transition-colors ${
+                isFocused ? 'ring-2 ring-ring' : ''
+              } ${isDropOver ? 'bg-accent/50 border border-accent' : ''}`}
               onClick={() => onClick(folder)}
               aria-label={t('Open folder {{name}}', { name: folder.name })}
             >
