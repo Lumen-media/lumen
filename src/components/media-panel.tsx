@@ -28,6 +28,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
+import { DndContext, DragEndEvent, closestCorners } from '@dnd-kit/core';
 
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useAnnounce } from '@/hooks/use-announce';
@@ -405,6 +406,36 @@ export function MediaPanel() {
     }
   };
 
+  // Handle drag end - process file drops onto folders
+  const handleDragEnd = useCallback(
+    async (event: DragEndEvent) => {
+      const { active, over } = event;
+      if (!over || !activeMedia) return;
+
+      const activeData = active.data.current;
+      const overData = over.data.current;
+
+      // Only handle file drops (not folder drops)
+      if (activeData?.type !== 'file') return;
+
+      const filePath = activeData.filePath;
+      const targetFolder = overData?.folderPath;
+
+      // Don't allow dropping into the same folder
+      const currentFileFolder = activeData.folder || '';
+      if (currentFileFolder === targetFolder) return;
+
+      try {
+        await fileManagementService.moveFile(activeMedia, filePath, targetFolder || '');
+        toast.success(t('File moved to {{folder}}', { folder: targetFolder || t('Root') }));
+      } catch (error) {
+        console.error('Failed to move file:', error);
+        toast.error(t('Failed to move file'));
+      }
+    },
+    [activeMedia, t]
+  );
+
   const handleRefresh = async () => {
     if (!activeMedia) return;
     setIsLoading(true);
@@ -646,81 +677,86 @@ export function MediaPanel() {
                       </p>
                     </div>
                   ) : (
-                    <ScrollArea
-                      ref={parentRef}
-                      className="h-full"
-                      viewportProps={{
-                        onKeyDown: handleKeyDown,
-                        tabIndex: 0,
-                        role: 'listbox',
-                        'aria-label': t('{{label}} list', { label: currentItem?.label || 'files' }),
-                      }}
+                    <DndContext
+                      collisionDetection={closestCorners}
+                      onDragEnd={handleDragEnd}
                     >
-                      <div
-                        style={{
-                          height: `${virtualizer.getTotalSize()}px`,
-                          width: '100%',
-                          position: 'relative',
+                      <ScrollArea
+                        ref={parentRef}
+                        className="h-full"
+                        viewportProps={{
+                          onKeyDown: handleKeyDown,
+                          tabIndex: 0,
+                          role: 'listbox',
+                          'aria-label': t('{{label}} list', { label: currentItem?.label || 'files' }),
                         }}
                       >
-                        {virtualizer.getVirtualItems().map((virtualItem) => {
-                          const item = items[virtualItem.index];
-                          return (
-                            <div
-                              key={virtualItem.key}
-                              ref={virtualizer.measureElement}
-                              data-index={virtualItem.index}
-                              style={{
-                                position: 'absolute',
-                                top: 0,
-                                left: 0,
-                                width: '100%',
-                                transform: `translateY(${virtualItem.start}px)`,
-                              }}
-                            >
-                              <div className="px-2 py-1">
-                                {item.kind === 'folder' ? (
-                                  <FolderListItem
-                                    folder={item.folder}
-                                    isFocused={virtualItem.index === focusedIndex}
-                                    onClick={handleEnterFolder}
-                                    onAddToQueue={handleFolderAddToQueue}
-                                    mediaType={activeMedia ?? undefined}
-                                  />
-                                ) : (
-                                  <FileListItem
-                                    file={item.file}
-                                    mediaType={activeMedia}
-                                    isFocused={virtualItem.index === focusedIndex}
-                                    onClick={(file) => {
-                                      if (activeMedia === 'lyrics') {
-                                        useLyricEditStore.getState().loadLyric(file.path);
-                                        // A single click loads the lyric into the editor view.
-                                        navigate({ to: '/edit' });
-                                      }
+                        <div
+                          style={{
+                            height: `${virtualizer.getTotalSize()}px`,
+                            width: '100%',
+                            position: 'relative',
+                          }}
+                        >
+                          {virtualizer.getVirtualItems().map((virtualItem) => {
+                            const item = items[virtualItem.index];
+                            return (
+                              <div
+                                key={virtualItem.key}
+                                ref={virtualizer.measureElement}
+                                data-index={virtualItem.index}
+                                style={{
+                                  position: 'absolute',
+                                  top: 0,
+                                  left: 0,
+                                  width: '100%',
+                                  transform: `translateY(${virtualItem.start}px)`,
+                                }}
+                              >
+                                <div className="px-2 py-1">
+                                  {item.kind === 'folder' ? (
+                                    <FolderListItem
+                                      folder={item.folder}
+                                      isFocused={virtualItem.index === focusedIndex}
+                                      onClick={handleEnterFolder}
+                                      onAddToQueue={handleFolderAddToQueue}
+                                      mediaType={activeMedia ?? undefined}
+                                    />
+                                  ) : (
+                                    <FileListItem
+                                      file={item.file}
+                                      mediaType={activeMedia}
+                                      isFocused={virtualItem.index === focusedIndex}
+                                      onClick={(file) => {
+                                        if (activeMedia === 'lyrics') {
+                                          useLyricEditStore.getState().loadLyric(file.path);
+                                          // A single click loads the lyric into the editor view.
+                                          navigate({ to: '/edit' });
+                                        }
 
-                                      const ext = file.extension?.toLowerCase() ?? '';
-                                      const extWithDot = ext.startsWith('.') ? ext : `.${ext}`;
-                                      const isPpt = extWithDot === '.ppt' || extWithDot === '.pptx';
-                                      if (
-                                        activeMedia === 'presentation' ||
-                                        (activeMedia === 'files' && isPpt)
-                                      ) {
-                                        activatePresentation(file.path);
-                                      }
-                                    }}
-                                    onDoubleClick={handleFileDoubleClick}
-                                    onEdit={activeMedia === 'lyrics' ? handleFileEdit : undefined}
-                                    onPlayNext={handlePlayNext}
-                                    onAddToQueue={handleAddToQueue}
-                                  />
-                                )}
+                                        const ext = file.extension?.toLowerCase() ?? '';
+                                        const extWithDot = ext.startsWith('.') ? ext : `.${ext}`;
+                                        const isPpt = extWithDot === '.ppt' || extWithDot === '.pptx';
+                                        if (
+                                          activeMedia === 'presentation' ||
+                                          (activeMedia === 'files' && isPpt)
+                                        ) {
+                                          activatePresentation(file.path);
+                                        }
+                                      }}
+                                      onDoubleClick={handleFileDoubleClick}
+                                      onEdit={activeMedia === 'lyrics' ? handleFileEdit : undefined}
+                                      onPlayNext={handlePlayNext}
+                                      onAddToQueue={handleAddToQueue}
+                                    />
+                                  )}
+                                </div>
                               </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </ScrollArea>
+                            );
+                          })}
+                        </div>
+                      </ScrollArea>
+                    </DndContext>
                   )}
                 </div>
               </ContextMenuTrigger>

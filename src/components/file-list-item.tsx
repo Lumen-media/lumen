@@ -152,7 +152,11 @@ export function FileListItem({
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `media-file:${file.path}`,
-    data: { type: 'media-file', file },
+    data: {
+      type: 'file',
+      filePath: file.path,
+      folder: file.folder || '',
+    },
   });
 
   const handleClick = () => {
