@@ -855,6 +855,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             media::media_delete_folder,
             media::media_create_folder,
             media::media_rename_folder,
+            media::media_move_file,
             media::media_update_download_status,
             media::media_sync_themes,
             media::media_list_themes,
