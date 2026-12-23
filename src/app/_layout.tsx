@@ -15,8 +15,9 @@ import { TitleBar } from '@/components/title-bar';
 import { Card } from '@/components/ui/card';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import { formatDuration } from '@/lib/format';
-import { initI18n } from '@/lib/i18n';
-import type { FileInfo } from '@/services';
+import { initI18n, useTranslation, } from '@/lib/i18n';
+import type { FileInfo, MediaType } from '@/services';
+import { fileManagementService } from '@/services';
 import { COOKIE_VALIDATION_CACHE_KEY, useDownloadStore } from '@/stores/download-store';
 import { useQueueEntriesStore } from '@/stores/queue-entries-store';
 import { useQueueStore } from '@/stores/queue-store';
@@ -26,6 +27,7 @@ export const Route = createFileRoute('/_layout')({
 });
 
 function LayoutComponent() {
+  const { t } = useTranslation();
   const [savedLayout, setSavedLayout] = React.useState<Record<string, number> | undefined>(() => {
     try {
       const saved = localStorage.getItem('main-layout-panels');
@@ -37,20 +39,20 @@ function LayoutComponent() {
 
   const [dragFile, setDragFile] = React.useState<FileInfo | null>(null);
   const sensors = useSensors(
-    // Distance-based activation: a plain click (used to load a lyric into the
-    // editor) never starts a drag, while holding and moving still drags.
     useSensor(PointerSensor, {
       activationConstraint: { distance: 6 },
     })
   );
   const finalCursorY = React.useRef(0);
+  const finalCursorX = React.useRef(0);
   const dragCleanup = React.useRef<(() => void) | null>(null);
 
-  function getDropIndex(overY: number): number | null {
+  function getDropIndex(overX: number, overY: number): number | null {
     const container = document.querySelector<HTMLElement>('[data-queue-container]');
     if (!container) return null;
     const cr = container.getBoundingClientRect();
-    if (overY < cr.top || overY > cr.bottom) return null;
+
+    if (overX < cr.left || overX > cr.right || overY < cr.top || overY > cr.bottom) return null;
     const items = container.querySelectorAll<HTMLElement>('[data-queue-item]');
     if (items.length === 0) return 0;
     for (let i = 0; i < items.length; i++) {
@@ -102,7 +104,7 @@ function LayoutComponent() {
         useQueueEntriesStore.getState().setDragFileInfo(file);
         finalCursorY.current = 0;
         const onMove = (e: PointerEvent) => {
-          const idx = getDropIndex(e.clientY);
+          const idx = getDropIndex(e.clientX, e.clientY);
           const cur = useQueueEntriesStore.getState().dropTargetIndex;
           if (cur !== idx) useQueueEntriesStore.getState().setDropTargetIndex(idx);
         };
@@ -111,6 +113,7 @@ function LayoutComponent() {
           'pointerup',
           (e) => {
             finalCursorY.current = e.clientY;
+            finalCursorX.current = e.clientX;
           },
           { capture: true, once: true }
         );
@@ -124,10 +127,36 @@ function LayoutComponent() {
         useQueueEntriesStore.getState().setDropTargetIndex(null);
         const { active, over } = event;
         if (!over || active.id === over.id) return;
-        if (active.data.current?.type !== 'media-file') return;
-        const file = active.data.current?.file as FileInfo | undefined;
+
+        const activeData = active.data.current;
+        const overData = over.data.current;
+
+        if (overData?.folderPath !== undefined && activeData?.type === 'media-file') {
+          const filePath = activeData.filePath;
+          const targetFolder = overData.folderPath;
+          const mediaType = overData.mediaType as MediaType | undefined;
+
+          if (mediaType && filePath) {
+            const currentFileFolder = activeData.folder || '';
+            if (currentFileFolder !== targetFolder) {
+              fileManagementService
+                .moveFile(mediaType, filePath, targetFolder || '')
+                .then(() => {
+                  toast.success(t('File moved to {{folder}}', { folder: targetFolder || t('Root') }));
+                })
+                .catch((error) => {
+                  console.error('Failed to move file:', error);
+                  toast.error(t('Failed to move file'));
+                });
+            }
+          }
+          return;
+        }
+
+        if (activeData?.type !== 'media-file') return;
+        const file = activeData?.file as FileInfo | undefined;
         if (!file) return;
-        const rawIdx = getDropIndex(finalCursorY.current);
+        const rawIdx = getDropIndex(finalCursorX.current, finalCursorY.current);
         if (rawIdx !== null && rawIdx >= 0) {
           useQueueEntriesStore.getState().insertFileAtItemIndex(file, rawIdx);
         } else {
