@@ -31,8 +31,8 @@ import { formatDate, formatFileSize } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import { ipc } from '@/lib/ipc';
 import type { FileInfo, MediaType } from '@/services';
-import { lumenUrl } from '@/services/lumen-url';
 import { fileManagementService } from '@/services';
+import { lumenUrl } from '@/services/lumen-url';
 import { useDeleteFileStore } from '@/stores/delete-file-store';
 import { useDownloadStore } from '@/stores/download-store';
 
@@ -158,6 +158,10 @@ export function FileListItem({
       type: 'file',
       filePath: file.path,
       folder: file.folder || '',
+      title: file.title,
+      name: file.name,
+      extension: file.extension,
+      originalUrl: file.originalUrl,
     },
   });
 
@@ -246,7 +250,11 @@ export function FileListItem({
 
       toast.loading(t('Downloading...'), { id: downloadToast });
     } catch (error) {
-      toast.error(t('Download failed: {{error}}', { error: error instanceof Error ? error.message : String(error) }));
+      toast.error(
+        t('Download failed: {{error}}', {
+          error: error instanceof Error ? error.message : String(error),
+        })
+      );
     }
   };
 

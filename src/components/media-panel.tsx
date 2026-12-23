@@ -1,3 +1,10 @@
+import {
+  DndContext,
+  type DragEndEvent,
+  DragOverlay,
+  pointerWithin,
+  useDndContext,
+} from '@dnd-kit/core';
 import { useNavigate } from '@tanstack/react-router';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
@@ -20,7 +27,6 @@ import { DeleteFileAlert } from '@/components/delete-file-alert';
 import { DeleteFolderAlert } from '@/components/delete-folder-alert';
 import { FileListItem } from '@/components/file-list-item';
 import { FolderListItem } from '@/components/folder-list-item';
-import { getFileIcon } from '@/lib/file-icons';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -29,11 +35,10 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
-import { DndContext, DragEndEvent, DragOverlay, pointerWithin, useDndContext } from '@dnd-kit/core';
-
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useAnnounce } from '@/hooks/use-announce';
-import { useTranslation } from '@/lib/i18n';
+import { getFileIcon } from '@/lib/file-icons';
+import { t, useTranslation } from '@/lib/i18n';
 import { ensureMediaWindow } from '@/lib/present-window';
 import { selectPresentationPreview } from '@/lib/presentation-preview';
 import { cn } from '@/lib/utils';
@@ -75,7 +80,6 @@ function DraggedFilePreview() {
 
   if (active.data.current.type !== 'file' || !file) return null;
 
-  const { t } = useTranslation();
   const Icon = getFileIcon(file.extension);
 
   return (
@@ -115,19 +119,22 @@ export function MediaPanel() {
   const openLyricModal = useLyricModalStore((s) => s.open);
   const [activeMedia, setActiveMedia] = useState<MediaType | null>(null);
 
-  const openPresentation = useCallback(async (filePath: string) => {
-    try {
-      const win = await ensureMediaWindow();
-      if (!win) return;
+  const openPresentation = useCallback(
+    async (filePath: string) => {
+      try {
+        const win = await ensureMediaWindow();
+        if (!win) return;
 
-      usePresentationStore.getState().loadPresentation(filePath);
-      await win.show();
-      await win.setFullscreen(true);
-    } catch (err) {
-      console.error('Failed to open presentation:', err);
-      toast.error(t('Failed to open presentation window'));
-    }
-  }, [t]);
+        usePresentationStore.getState().loadPresentation(filePath);
+        await win.show();
+        await win.setFullscreen(true);
+      } catch (err) {
+        console.error('Failed to open presentation:', err);
+        toast.error(t('Failed to open presentation window'));
+      }
+    },
+    [t]
+  );
 
   const activatePresentation = useCallback((filePath: string) => {
     selectPresentationPreview(filePath);
@@ -286,12 +293,22 @@ export function MediaPanel() {
         const hits = await mediaDbService.searchFiles(activeMedia, query);
         setFiles(hits);
         setFolders([]);
-        announce(t('Found {{count}} result{{plural}}', { count: hits.length, plural: hits.length !== 1 ? 's' : '' }));
+        announce(
+          t('Found {{count}} result{{plural}}', {
+            count: hits.length,
+            plural: hits.length !== 1 ? 's' : '',
+          })
+        );
       } else {
         const listing = await fileManagementService.listFolder(activeMedia, currentFolder);
         setFolders(listing.folders);
         setFiles(listing.files);
-        announce(t('Loaded {{count}} file{{plural}}', { count: listing.files.length, plural: listing.files.length !== 1 ? 's' : '' }));
+        announce(
+          t('Loaded {{count}} file{{plural}}', {
+            count: listing.files.length,
+            plural: listing.files.length !== 1 ? 's' : '',
+          })
+        );
       }
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : t('Failed to load files');
@@ -437,7 +454,11 @@ export function MediaPanel() {
     const defaultName = t('New folder');
     try {
       const parentFolder = currentFolder || undefined;
-      const createdPath = await fileManagementService.createFolder(activeMedia, defaultName, parentFolder);
+      const createdPath = await fileManagementService.createFolder(
+        activeMedia,
+        defaultName,
+        parentFolder
+      );
       toast.success(t('Folder created: {{name}}', { name: createdPath }));
     } catch (error) {
       console.error('Failed to create folder:', error);
@@ -529,7 +550,12 @@ export function MediaPanel() {
       }
 
       setIsLoading(true);
-      announce(t('Uploading {{count}} file{{plural}}...', { count: selectedPaths.length, plural: selectedPaths.length !== 1 ? 's' : '' }));
+      announce(
+        t('Uploading {{count}} file{{plural}}...', {
+          count: selectedPaths.length,
+          plural: selectedPaths.length !== 1 ? 's' : '',
+        })
+      );
 
       const uploadedFiles = await fileManagementService.uploadFiles(
         activeMedia,
@@ -539,7 +565,9 @@ export function MediaPanel() {
 
       await loadFiles();
 
-      const successMessage = t('{{count}} file(s) added successfully', { count: uploadedFiles.length });
+      const successMessage = t('{{count}} file(s) added successfully', {
+        count: uploadedFiles.length,
+      });
       toast.success(successMessage);
       announce(successMessage);
     } catch (err) {
@@ -574,7 +602,9 @@ export function MediaPanel() {
               autoComplete={'off'}
               aria-label={
                 activeMedia
-                  ? t('Search {{label}} category', { label: currentItem ? t(currentItem.label) : '' })
+                  ? t('Search {{label}} category', {
+                    label: currentItem ? t(currentItem.label) : '',
+                  })
                   : t('Search files')
               }
               role="searchbox"
@@ -597,7 +627,9 @@ export function MediaPanel() {
                 size="icon"
                 className="rounded-full"
                 onClick={activeMedia === 'lyrics' ? () => openLyricModal() : handleAddFiles}
-                aria-label={t('Add files to {{label}}', { label: currentItem ? t(currentItem.label) : '' })}
+                aria-label={t('Add files to {{label}}', {
+                  label: currentItem ? t(currentItem.label) : '',
+                })}
                 disabled={isLoading}
               >
                 <Plus className="size-5" aria-hidden="true" />
@@ -678,7 +710,6 @@ export function MediaPanel() {
                   aria-hidden="true"
                 />
               </Button>
-
             </div>
 
             <ContextMenu>
@@ -718,14 +749,13 @@ export function MediaPanel() {
                   ) : folders.length === 0 && files.length === 0 ? (
                     <div className="flex items-center justify-center h-32 w-full" role="status">
                       <p className="text-muted-foreground">
-                        {searchQuery ? t('No files match your search') : t('No files in this folder')}
+                        {searchQuery
+                          ? t('No files match your search')
+                          : t('No files in this folder')}
                       </p>
                     </div>
                   ) : (
-                    <DndContext
-                      collisionDetection={pointerWithin}
-                      onDragEnd={handleDragEnd}
-                    >
+                    <DndContext collisionDetection={pointerWithin} onDragEnd={handleDragEnd}>
                       <ScrollArea
                         ref={parentRef}
                         className="h-full"
@@ -733,7 +763,9 @@ export function MediaPanel() {
                           onKeyDown: handleKeyDown,
                           tabIndex: 0,
                           role: 'listbox',
-                          'aria-label': t('{{label}} list', { label: currentItem?.label || 'files' }),
+                          'aria-label': t('{{label}} list', {
+                            label: currentItem?.label || 'files',
+                          }),
                         }}
                       >
                         <div
@@ -781,7 +813,8 @@ export function MediaPanel() {
 
                                         const ext = file.extension?.toLowerCase() ?? '';
                                         const extWithDot = ext.startsWith('.') ? ext : `.${ext}`;
-                                        const isPpt = extWithDot === '.ppt' || extWithDot === '.pptx';
+                                        const isPpt =
+                                          extWithDot === '.ppt' || extWithDot === '.pptx';
                                         if (
                                           activeMedia === 'presentation' ||
                                           (activeMedia === 'files' && isPpt)
