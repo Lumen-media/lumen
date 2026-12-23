@@ -11,7 +11,6 @@ import { Input } from '@/components/ui/input';
 import { useTranslation } from '@/lib/i18n';
 import { fileManagementService } from '@/services';
 import { ipc } from '@/lib/ipc';
-import { cn } from '@/lib/utils';
 import type { MediaFolder } from '@/services';
 import { isVirtualFolder } from '@/services';
 import { useDeleteFolderStore } from '@/stores/delete-folder-store';
@@ -151,17 +150,7 @@ export function FolderListItem({
                 )}
               </div>
             </Button>
-            {!isVirtualPlaylistFolder && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className={cn('rounded-full shrink-0', isFocused && 'ring-2 ring-ring')}
-                onClick={handleDeleteClick}
-                aria-label={t('Delete folder {{name}}', { name: folder.name })}
-              >
-                <Trash2 className="size-4" aria-hidden="true" />
-              </Button>
-            )}
+
           </div>
         </ContextMenuTrigger>
         <ContextMenuContent side="bottom">
