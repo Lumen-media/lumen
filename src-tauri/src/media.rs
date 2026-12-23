@@ -2018,3 +2018,83 @@ pub async fn media_delete_theme(
         .map_err(|e| e.to_string())?;
     Ok(())
 }
+
+/// Moves a media file to a different folder.
+///
+/// # Tauri command (frontend API)
+///
+/// `invoke('media_move_file', { mediaType, filePath, targetFolder })` resolves
+/// with the new relative path of the moved file. `filePath` is the current
+/// relative path (e.g., `video.mp4` or `sub/video.mp4`). `targetFolder` is the
+/// destination folder path (e.g., `sub` or `sub/sub2`, empty string for root).
+///
+/// On disk: uses `std::fs::rename(src, dst)` where
+/// `src = media_root/mediaType/filePath`, `dst = media_root/mediaType/targetFolder/fileName`.
+/// In DB: updates `media_files` set `folder = targetFolder`, `path = newRelativePath`
+/// where `path = filePath`.
+///
+/// # Errors
+///
+/// Returns an error string if the source file doesn't exist, the target folder
+/// is invalid, the destination already exists, or the database update fails.
+#[tauri::command]
+pub async fn media_move_file(
+    store: State<'_, MediaStore>,
+    media_type: String,
+    file_path: String,
+    target_folder: String,
+) -> Result<String, String> {
+    // Validate target folder path
+    if !target_folder.is_empty() {
+        for segment in target_folder.split('/') {
+            if segment.is_empty() || segment == "." || segment == ".." || segment.contains('\\') {
+                return Err("invalid target folder path".to_string());
+            }
+        }
+    }
+
+    let media_root = media_type_root(&media_type)?;
+    let src_path = media_root.join(&file_path);
+
+    // Check source exists
+    if !src_path.exists() {
+        return Err("source file not found".to_string());
+    }
+
+    // Extract file name from source path
+    let file_name = src_path
+        .file_name()
+        .ok_or_else(|| "invalid source file name".to_string())?
+        .to_string_lossy()
+        .to_string();
+
+    // Build destination path
+    let dst_dir = media_folder_dir(&media_type, &target_folder)?;
+    std::fs::create_dir_all(&dst_dir).map_err(|e| e.to_string())?;
+    let dst_path = dst_dir.join(&file_name);
+
+    // Check destination doesn't exist
+    if dst_path.exists() {
+        return Err("destination file already exists".to_string());
+    }
+
+    // Move file on disk
+    std::fs::rename(&src_path, &dst_path).map_err(|e| e.to_string())?;
+
+    // Compute new relative path
+    let new_relative_path = if target_folder.is_empty() {
+        file_name
+    } else {
+        format!("{}/{}", target_folder, file_name)
+    };
+
+    // Update database
+    let conn = store.conn.lock().await;
+    conn.execute(
+        "UPDATE media_files SET folder = ?1, path = ?2, modified_at = ?3 WHERE path = ?4 AND media_type = ?5",
+        params![target_folder, new_relative_path, remote::now_ms(), file_path, media_type],
+    )
+    .map_err(|e| e.to_string())?;
+
+    Ok(new_relative_path)
+}

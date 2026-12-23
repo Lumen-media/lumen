@@ -372,6 +372,7 @@ export interface CommandMap {
   media_delete_folder: { args: { mediaType: MediaType; folder: string }; result: undefined };
   media_create_folder: { args: { mediaType: MediaType; folderName: string; parentFolder?: string | null }; result: string };
   media_rename_folder: { args: { mediaType: MediaType; oldPath: string; newName: string }; result: string };
+  media_move_file: { args: { mediaType: MediaType; filePath: string; targetFolder: string }; result: string };
   media_update_download_status: {
     args: {
       originalUrl: string;

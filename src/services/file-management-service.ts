@@ -84,6 +84,15 @@ export interface FileManagementService {
   renameFolder(mediaType: MediaType, oldPath: string, newName: string): Promise<string>;
 
   /**
+   * Move a file to a different folder within the same media type
+   * @param mediaType - The media type folder
+   * @param filePath - Current relative path of the file (e.g., 'video.mp4' or 'sub/video.mp4')
+   * @param targetFolder - Destination folder path (e.g., 'sub' or 'sub/sub2', empty string for root)
+   * @returns Promise resolving to the new relative path of the moved file
+   */
+  moveFile(mediaType: MediaType, filePath: string, targetFolder: string): Promise<string>;
+
+  /**
    * Sync the DB with the actual filesystem for a media type, then return the updated list
    * @param mediaType - The media type folder to refresh
    */
@@ -201,6 +210,12 @@ class FileManagementServiceImpl implements FileManagementService {
 
   async renameFolder(mediaType: MediaType, oldPath: string, newName: string): Promise<string> {
     const newPath = await ipc('media_rename_folder', { mediaType, oldPath, newName });
+    window.dispatchEvent(new CustomEvent('lumen:media-files-changed'));
+    return newPath;
+  }
+
+  async moveFile(mediaType: MediaType, filePath: string, targetFolder: string): Promise<string> {
+    const newPath = await ipc('media_move_file', { mediaType, filePath, targetFolder });
     window.dispatchEvent(new CustomEvent('lumen:media-files-changed'));
     return newPath;
   }
