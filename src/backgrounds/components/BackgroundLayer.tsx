@@ -45,7 +45,6 @@ export function BackgroundLayer({
     () => BACKGROUND_BUNDLE.effects.find((item) => item.id === effectId) ?? null,
     [effectId]
   );
-  // Normalizing allocates; do it when the parameters change, not every frame.
   const normalizedParams = useMemo(
     () => (effect ? normalizeParams(effect, params) : {}),
     [effect, params]
@@ -58,8 +57,6 @@ export function BackgroundLayer({
   speedRef.current = speed;
   const seedRef = useRef(seed);
   seedRef.current = seed;
-  // The phase survives pause/resume and prop changes; only a new effect or seed
-  // restarts it, so toggling visibility never jumps the animation back to t=0.
   const phaseRef = useRef(0);
   const qualityIndexRef = useRef(0);
   const simAccumulatorRef = useRef(SIM_STEP);
@@ -106,10 +103,8 @@ export function BackgroundLayer({
       engine.dispose();
       engineRef.current = null;
     };
-  }, [effect, effectId]);
+  }, [effect]);
 
-  // Resolution is a hint, not a different renderer: changing it must not throw
-  // away the compiled programs and the feedback state.
   useEffect(() => {
     const engine = engineRef.current;
     if (!engine) return;
@@ -120,7 +115,7 @@ export function BackgroundLayer({
   useEffect(() => {
     phaseRef.current = 0;
     simAccumulatorRef.current = SIM_STEP;
-  }, [effectId, seed]);
+  }, []);
 
   useEffect(() => {
     const engine = engineRef.current;
