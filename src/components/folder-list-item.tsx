@@ -10,6 +10,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useTranslation } from '@/lib/i18n';
 import { fileManagementService } from '@/services';
+import { ipc } from '@/lib/ipc';
 import { cn } from '@/lib/utils';
 import type { MediaFolder } from '@/services';
 import { isVirtualFolder } from '@/services';
@@ -51,7 +52,7 @@ export function FolderListItem({
       return;
     }
     try {
-      await window.__TAURI__?.core.invoke('open_folder', { path: folder.absolutePath });
+      await ipc('open_folder', { path: folder.absolutePath });
     } catch (error) {
       console.error('Failed to open folder:', error);
     }
