@@ -155,7 +155,11 @@ export function FileListItem({
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `media-file:${file.path}`,
     data: {
-      type: 'file',
+      // Use 'media-file' type so root DndContext (_layout.tsx) recognizes it for queue drop
+      type: 'media-file',
+      // Full FileInfo object for queue drop (root DndContext reads this)
+      file: file,
+      // Flat properties for MediaPanel DndContext (folder drop)
       filePath: file.path,
       folder: file.folder || '',
       title: file.title,
