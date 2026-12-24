@@ -191,13 +191,27 @@ export function FileListItem({
   };
 
   const handleMoveToParent = async () => {
-    if (!file.folder || !mediaType) return;
-    try {
-      const parentFolder = file.folder.includes('/')
+    if (!mediaType) return;
+    
+    const parentFolder = file.folder
+      ? file.folder.includes('/')
         ? file.folder.substring(0, file.folder.lastIndexOf('/'))
-        : '';
-      await fileManagementService.moveFile(mediaType, file.path, parentFolder);
-      toast.success(t('File moved to {{folder}}', { folder: parentFolder || t('Root') }));
+        : ''
+      : '';
+
+    // Check if this is an online file (URL/YouTube reference)
+    const isOnlineFile = file.originalUrl || file.extension === 'url' || file.downloadStatus === 'missing' || file.downloadStatus === 'downloading';
+
+    try {
+      if (isOnlineFile) {
+        // Online files: just update the folder metadata in DB
+        await fileManagementService.updateFileFolder(mediaType, file.path, parentFolder);
+        toast.success(t('Video folder updated to {{folder}}', { folder: parentFolder || t('Root') }));
+      } else {
+        // Downloaded files: move the physical file
+        await fileManagementService.moveFile(mediaType, file.path, parentFolder);
+        toast.success(t('File moved to {{folder}}', { folder: parentFolder || t('Root') }));
+      }
     } catch (error) {
       console.error('Failed to move file:', error);
       toast.error(t('Failed to move file'));

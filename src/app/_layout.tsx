@@ -131,14 +131,19 @@ function LayoutComponent() {
         const activeData = active.data.current;
         const overData = over.data.current;
 
-        if (overData?.folderPath !== undefined && activeData?.type === 'media-file') {
+        // Check if we're dropping on a folder (overData.folderPath is defined) or on the root area
+        const isDroppingOnFolder = overData?.folderPath !== undefined;
+        const isDroppingOnRoot = overData?.type === 'droppable' && !isDroppingOnFolder;
+
+        // Handle dropping on a folder or root
+        if (activeData?.type === 'media-file' && (isDroppingOnFolder || isDroppingOnRoot)) {
           const filePath = activeData.filePath;
-          const targetFolder = overData.folderPath;
-          const mediaType = overData.mediaType as MediaType | undefined;
+          const targetFolder = isDroppingOnFolder ? overData.folderPath : '';
+          const mediaType = overData?.mediaType as MediaType | undefined;
           const file = activeData?.file as FileInfo | undefined;
 
           // Check if the target folder is a virtual playlist folder (YouTube playlists)
-          const isTargetVirtualFolder = overData.isVirtualFolder ?? false;
+          const isTargetVirtualFolder = (overData?.isVirtualFolder ?? false);
 
           // Check if the source file is an online YouTube reference (not downloaded)
           // An online file has an originalUrl and is not in 'downloaded' status
