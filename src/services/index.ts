@@ -8,7 +8,7 @@ export { devicesService } from './devices-service';
 export type { FileInitService } from './file-init-service';
 export { fileInitService } from './file-init-service';
 export type { FileManagementService } from './file-management-service';
-export { fileManagementService } from './file-management-service';
+export { fileManagementService, isOnlineFile } from './file-management-service';
 export { mediaDbService } from './media-db-service';
 export type { MigrationMode } from './media-folder-settings';
 export { getMediaFolders, restartApp, setMediaFolder } from './media-folder-settings';

@@ -17,7 +17,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/componen
 import { formatDuration } from '@/lib/format';
 import { initI18n, useTranslation, } from '@/lib/i18n';
 import type { FileInfo, MediaType } from '@/services';
-import { fileManagementService } from '@/services';
+import { fileManagementService, isOnlineFile } from '@/services';
 import { COOKIE_VALIDATION_CACHE_KEY, useDownloadStore } from '@/stores/download-store';
 import { useQueueEntriesStore } from '@/stores/queue-entries-store';
 import { useQueueStore } from '@/stores/queue-store';
@@ -132,7 +132,9 @@ function LayoutComponent() {
         const overData = over.data.current;
 
         const isDroppingOnFolder = overData?.folderPath !== undefined;
-        const isDroppingOnRoot = overData?.type === 'droppable' && !isDroppingOnFolder;
+        const isDroppingOnRoot =
+          (overData?.type === 'droppable' || overData?.type === 'root-drop') &&
+          !isDroppingOnFolder;
 
         if (activeData?.type === 'media-file' && (isDroppingOnFolder || isDroppingOnRoot)) {
           const filePath = activeData.filePath;
@@ -142,11 +144,11 @@ function LayoutComponent() {
 
           const isTargetVirtualFolder = (overData?.isVirtualFolder ?? false);
 
-          const isOnlineFile = file?.originalUrl || file?.extension === 'url' || file?.downloadStatus === 'missing' || file?.downloadStatus === 'downloading';
+          const fileIsOnline = isOnlineFile(file);
 
           const isDownloadedFile = file?.downloadStatus === 'downloaded';
 
-          if (isOnlineFile) {
+          if (fileIsOnline) {
             if (mediaType && filePath) {
               fileManagementService
                 .updateFileFolder(mediaType, filePath, targetFolder || '')

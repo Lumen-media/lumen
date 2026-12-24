@@ -31,7 +31,7 @@ import { formatDate, formatFileSize } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import { ipc } from '@/lib/ipc';
 import type { FileInfo, MediaType } from '@/services';
-import { fileManagementService } from '@/services';
+import { fileManagementService, isOnlineFile } from '@/services';
 import { lumenUrl } from '@/services/lumen-url';
 import { useDeleteFileStore } from '@/stores/delete-file-store';
 import { useDownloadStore } from '@/stores/download-store';
@@ -192,23 +192,19 @@ export function FileListItem({
 
   const handleMoveToParent = async () => {
     if (!mediaType) return;
-    
-    const parentFolder = file.folder
-      ? file.folder.includes('/')
-        ? file.folder.substring(0, file.folder.lastIndexOf('/'))
-        : ''
+    if (!file.folder) return;
+
+    const parentFolder = file.folder.includes('/')
+      ? file.folder.substring(0, file.folder.lastIndexOf('/'))
       : '';
 
-    // Check if this is an online file (URL/YouTube reference)
-    const isOnlineFile = file.originalUrl || file.extension === 'url' || file.downloadStatus === 'missing' || file.downloadStatus === 'downloading';
+    const online = isOnlineFile(file);
 
     try {
-      if (isOnlineFile) {
-        // Online files: just update the folder metadata in DB
+      if (online) {
         await fileManagementService.updateFileFolder(mediaType, file.path, parentFolder);
         toast.success(t('Video folder updated to {{folder}}', { folder: parentFolder || t('Root') }));
       } else {
-        // Downloaded files: move the physical file
         await fileManagementService.moveFile(mediaType, file.path, parentFolder);
         toast.success(t('File moved to {{folder}}', { folder: parentFolder || t('Root') }));
       }
