@@ -331,6 +331,18 @@ class MediaDbService {
   async deleteTheme(path: string): Promise<void> {
     await ipc('media_delete_theme', { path });
   }
+
+  async updateFileFolder(
+    mediaType: MediaType,
+    filePath: string,
+    targetFolder: string
+  ): Promise<string> {
+    return ipc('media_update_file_folder', {
+      mediaType,
+      filePath,
+      targetFolder,
+    });
+  }
 }
 
 async function extractPresentationContent(path: string): Promise<string | null> {

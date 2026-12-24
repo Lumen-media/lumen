@@ -2052,3 +2052,76 @@ pub async fn media_move_file(
 
     Ok(new_relative_path)
 }
+
+/// Updates the folder field of a media file in the database without moving the physical file.
+///
+/// This is used for online YouTube references that can be associated with virtual folders
+/// (playlists) without needing a physical file move operation.
+///
+/// # Arguments
+///
+/// * `media_type` - The media type (video, audio, etc.)
+/// * `file_path` - The current relative path of the file
+/// * `target_folder` - The new relative folder path (can be a virtual folder like 'youtube-playlists/name')
+///
+/// # Returns
+///
+/// Returns the new relative path with the folder updated
+#[tauri::command]
+pub async fn media_update_file_folder(
+    store: State<'_, MediaStore>,
+    media_type: String,
+    file_path: String,
+    target_folder: String,
+) -> Result<String, String> {
+    let media_root = media_type_root(&media_type)?;
+    let src_path = media_root.join(&file_path);
+
+    // For online files (URLs), we only update the DB metadata, not the physical file
+    // Check if this is an online file by looking at the path or extension
+    let file_path_as_path = std::path::Path::new(&file_path);
+    let is_online_file = src_path.exists() == false || file_path_as_path.extension() == Some(std::ffi::OsStr::new("url"));
+
+    let file_name = src_path
+        .file_name()
+        .ok_or_else(|| "invalid source file name".to_string())?
+        .to_string_lossy()
+        .to_string();
+
+    let new_relative_path = if target_folder.is_empty() {
+        file_name.clone()
+    } else {
+        format!("{}/{}", target_folder, file_name)
+    };
+
+    let conn = store.conn.lock().await;
+    conn.execute(
+        "UPDATE media_files SET folder = ?1, path = ?2, modified_at = ?3 WHERE path = ?4 AND media_type = ?5",
+        params![target_folder, new_relative_path, remote::now_ms(), file_path, media_type],
+    )
+    .map_err(|e| e.to_string())?;
+
+    let changes = conn.last_insert_rowid();
+
+    if changes == 0 {
+        return Err("file not found".to_string());
+    }
+
+    // Only for downloaded files, we need to move the physical file
+    // Online files (URLs) and missing downloads are just metadata updates
+    if !is_online_file {
+        // For downloaded files, also create the target directory structure
+        let dst_dir = media_folder_dir(&media_type, &target_folder)?;
+        std::fs::create_dir_all(&dst_dir).map_err(|e| e.to_string())?;
+        let dst_path = dst_dir.join(&file_name);
+
+        if dst_path.exists() {
+            return Err("destination file already exists".to_string());
+        }
+
+        // Move physical file
+        std::fs::rename(&src_path, &dst_path).map_err(|e| e.to_string())?;
+    }
+
+    Ok(new_relative_path)
+}

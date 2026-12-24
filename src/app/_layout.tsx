@@ -135,8 +135,51 @@ function LayoutComponent() {
           const filePath = activeData.filePath;
           const targetFolder = overData.folderPath;
           const mediaType = overData.mediaType as MediaType | undefined;
+          const file = activeData?.file as FileInfo | undefined;
 
-          if (mediaType && filePath) {
+          // Check if the target folder is a virtual playlist folder (YouTube playlists)
+          const isTargetVirtualFolder = overData.isVirtualFolder ?? false;
+
+          // Check if the source file is an online YouTube reference (not downloaded)
+          // An online file has an originalUrl and is not in 'downloaded' status
+          // OR has extension 'url' (URL file reference)
+          // OR has downloadStatus 'missing' (failed download) or 'downloading' (in progress)
+          // OR has no physical file (checked via src_path.exists() in backend)
+          const isOnlineFile = file?.originalUrl || file?.extension === 'url' || file?.downloadStatus === 'missing' || file?.downloadStatus === 'downloading';
+
+          // Check if the source file is a downloaded file
+          const isDownloadedFile = file?.downloadStatus === 'downloaded';
+
+          if (isOnlineFile) {
+            // Online files can be associated with ANY folder (virtual or physical) - just update DB metadata
+            // This allows YouTube references to be organized into playlists or physical folders
+            if (mediaType && filePath) {
+              fileManagementService
+                .updateFileFolder(mediaType, filePath, targetFolder || '')
+                .then(() => {
+                  const folderLabel = targetFolder || t('Root');
+                  if (isTargetVirtualFolder) {
+                    toast.success(t('Video added to playlist "{{folder}}"', { folder: folderLabel }));
+                  } else {
+                    toast.success(t('Video folder updated to "{{folder}}"', { folder: folderLabel }));
+                  }
+                })
+                .catch((error) => {
+                  console.error('Failed to update video folder:', error);
+                  toast.error(t('Failed to update video folder'));
+                });
+            }
+            return;
+          }
+
+          // Downloaded files cannot be moved to virtual folders
+          if (isDownloadedFile && isTargetVirtualFolder) {
+            toast.warning(t('Cannot move files to a YouTube playlist folder'));
+            return;
+          }
+
+          // Only move downloaded files to physical folders
+          if (mediaType && filePath && isDownloadedFile) {
             const currentFileFolder = activeData.folder || '';
             if (currentFileFolder !== targetFolder) {
               fileManagementService

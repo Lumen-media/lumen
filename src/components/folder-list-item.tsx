@@ -44,6 +44,7 @@ export function FolderListItem({
     data: {
       folderPath: folder.folder || '',
       mediaType: mediaType || '',
+      isVirtualFolder: isVirtualFolder(folder),
     },
   });
 
