@@ -1,4 +1,5 @@
-# On Windows, use console subsystem in debug mode so `tauri dev` can track the process
-# (GUI subsystem detaches from console immediately, causing Tauri CLI to think the app crashed)
+# Console subsystem is intentionally omitted here.
+# The #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")] directive in main.rs
+# already handles the correct subsystem for production builds.
+# If tauri dev was exiting with code -1, that was likely a different issue.
 [target.x86_64-pc-windows-msvc]
-rustflags = ["-C", "link-args=/SUBSYSTEM:CONSOLE"]
