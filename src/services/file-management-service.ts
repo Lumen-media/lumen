@@ -93,6 +93,16 @@ export interface FileManagementService {
   moveFile(mediaType: MediaType, filePath: string, targetFolder: string): Promise<string>;
 
   /**
+   * Update the folder metadata of a file without moving the physical file.
+   * Used for online YouTube references that can be associated with virtual folders (playlists).
+   * @param mediaType - The media type folder
+   * @param filePath - Current relative path of the file
+   * @param targetFolder - New folder path (can be virtual like 'youtube-playlists/name')
+   * @returns Promise resolving to the new relative path
+   */
+  updateFileFolder(mediaType: MediaType, filePath: string, targetFolder: string): Promise<string>;
+
+  /**
    * Sync the DB with the actual filesystem for a media type, then return the updated list
    * @param mediaType - The media type folder to refresh
    */
@@ -216,6 +226,12 @@ class FileManagementServiceImpl implements FileManagementService {
 
   async moveFile(mediaType: MediaType, filePath: string, targetFolder: string): Promise<string> {
     const newPath = await ipc('media_move_file', { mediaType, filePath, targetFolder });
+    window.dispatchEvent(new CustomEvent('lumen:media-files-changed'));
+    return newPath;
+  }
+
+  async updateFileFolder(mediaType: MediaType, filePath: string, targetFolder: string): Promise<string> {
+    const newPath = await mediaDbService.updateFileFolder(mediaType, filePath, targetFolder);
     window.dispatchEvent(new CustomEvent('lumen:media-files-changed'));
     return newPath;
   }
