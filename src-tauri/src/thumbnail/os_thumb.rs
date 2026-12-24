@@ -78,7 +78,7 @@ mod platform {
 
         const FLAGS: SIIGBF = SIIGBF(0x01);
 
-        let _ = CoInitializeEx(None, COINIT(0x2));
+        let _ = unsafe { CoInitializeEx(None, COINIT(0x2)) };
 
         let normalized = src.to_string_lossy().replace('/', "\\");
         let wide: Vec<u16> = normalized
@@ -87,23 +87,25 @@ mod platform {
             .collect();
 
         let factory: IShellItemImageFactory =
-            SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None).ok()?;
+            unsafe { SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None) }.ok()?;
 
         let sz = SIZE { cx: size as i32, cy: size as i32 };
-        let hbitmap = factory.GetImage(sz, FLAGS).ok()?;
+        let hbitmap = unsafe { factory.GetImage(sz, FLAGS) }.ok()?;
 
         let mut bm = BITMAP::default();
-        GetObjectW(
-            HGDIOBJ(hbitmap.0),
-            std::mem::size_of::<BITMAP>() as i32,
-            Some(&mut bm as *mut BITMAP as *mut _),
-        );
+        unsafe {
+            GetObjectW(
+                HGDIOBJ(hbitmap.0),
+                std::mem::size_of::<BITMAP>() as i32,
+                Some(&mut bm as *mut BITMAP as *mut _),
+            );
+        }
 
         let w = bm.bmWidth;
         let h = bm.bmHeight.abs();
 
         if w == 0 || h == 0 {
-            windows::Win32::Graphics::Gdi::DeleteObject(HGDIOBJ(hbitmap.0));
+            let _ = unsafe { windows::Win32::Graphics::Gdi::DeleteObject(HGDIOBJ(hbitmap.0)) };
             return None;
         }
 
@@ -121,24 +123,28 @@ mod platform {
         };
 
         let mut pixels = vec![0u8; (w * h * 4) as usize];
-        let hdc_screen = GetDC(None);
-        let hdc_mem = CreateCompatibleDC(hdc_screen);
-        let old_bmp = SelectObject(hdc_mem, HGDIOBJ(hbitmap.0));
+        let hdc_screen = unsafe { GetDC(None) };
+        let hdc_mem = unsafe { CreateCompatibleDC(Some(hdc_screen)) };
+        let old_bmp = unsafe { SelectObject(hdc_mem, HGDIOBJ(hbitmap.0)) };
 
-        let lines = GetDIBits(
-            hdc_mem,
-            hbitmap,
-            0,
-            h as u32,
-            Some(pixels.as_mut_ptr() as *mut _),
-            &mut bmi,
-            DIB_RGB_COLORS,
-        );
+        let lines = unsafe {
+            GetDIBits(
+                hdc_mem,
+                hbitmap,
+                0,
+                h as u32,
+                Some(pixels.as_mut_ptr() as *mut _),
+                &mut bmi,
+                DIB_RGB_COLORS,
+            )
+        };
 
-        SelectObject(hdc_mem, old_bmp);
-        DeleteDC(hdc_mem);
-        ReleaseDC(None, hdc_screen);
-        windows::Win32::Graphics::Gdi::DeleteObject(HGDIOBJ(hbitmap.0));
+        unsafe {
+            let _ = SelectObject(hdc_mem, old_bmp);
+            let _ = DeleteDC(hdc_mem);
+            let _ = ReleaseDC(None, hdc_screen);
+            let _ = windows::Win32::Graphics::Gdi::DeleteObject(HGDIOBJ(hbitmap.0));
+        }
 
         if lines == 0 {
             return None;

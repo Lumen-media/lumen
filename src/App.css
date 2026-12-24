@@ -189,7 +189,7 @@
   .dark {
     --background: oklch(13.265% 0.0384 262.042);
     --foreground: oklch(0.985 0 0);
-    --card: oklh(21.049% 0.03834 263.282);
+    --card: oklch(21.049% 0.03834 263.282);
     --card-foreground: oklch(0.985 0 0);
   }
 
