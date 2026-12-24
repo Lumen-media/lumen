@@ -2082,11 +2082,21 @@ pub async fn media_update_file_folder(
     let file_path_as_path = std::path::Path::new(&file_path);
     let is_online_file = src_path.exists() == false || file_path_as_path.extension() == Some(std::ffi::OsStr::new("url"));
 
-    let file_name = src_path
-        .file_name()
-        .ok_or_else(|| "invalid source file name".to_string())?
-        .to_string_lossy()
-        .to_string();
+    // For online files, we need to get the file name from the DB or use the filename from path
+    let file_name = if is_online_file {
+        // For online files, extract filename from the path string
+        std::path::Path::new(&file_path)
+            .file_name()
+            .ok_or_else(|| "invalid source file name".to_string())?
+            .to_string_lossy()
+            .to_string()
+    } else {
+        src_path
+            .file_name()
+            .ok_or_else(|| "invalid source file name".to_string())?
+            .to_string_lossy()
+            .to_string()
+    };
 
     let new_relative_path = if target_folder.is_empty() {
         file_name.clone()
@@ -2095,15 +2105,13 @@ pub async fn media_update_file_folder(
     };
 
     let conn = store.conn.lock().await;
-    conn.execute(
+    let result = conn.execute(
         "UPDATE media_files SET folder = ?1, path = ?2, modified_at = ?3 WHERE path = ?4 AND media_type = ?5",
         params![target_folder, new_relative_path, remote::now_ms(), file_path, media_type],
     )
     .map_err(|e| e.to_string())?;
 
-    let changes = conn.last_insert_rowid();
-
-    if changes == 0 {
+    if result == 0 {
         return Err("file not found".to_string());
     }
 
