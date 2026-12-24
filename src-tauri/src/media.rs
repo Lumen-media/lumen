@@ -2077,14 +2077,10 @@ pub async fn media_update_file_folder(
     let media_root = media_type_root(&media_type)?;
     let src_path = media_root.join(&file_path);
 
-    // For online files (URLs), we only update the DB metadata, not the physical file
-    // Check if this is an online file by looking at the path or extension
     let file_path_as_path = std::path::Path::new(&file_path);
     let is_online_file = src_path.exists() == false || file_path_as_path.extension() == Some(std::ffi::OsStr::new("url"));
 
-    // For online files, we need to get the file name from the DB or use the filename from path
     let file_name = if is_online_file {
-        // For online files, extract filename from the path string
         std::path::Path::new(&file_path)
             .file_name()
             .ok_or_else(|| "invalid source file name".to_string())?
@@ -2115,10 +2111,7 @@ pub async fn media_update_file_folder(
         return Err("file not found".to_string());
     }
 
-    // Only for downloaded files, we need to move the physical file
-    // Online files (URLs) and missing downloads are just metadata updates
     if !is_online_file {
-        // For downloaded files, also create the target directory structure
         let dst_dir = media_folder_dir(&media_type, &target_folder)?;
         std::fs::create_dir_all(&dst_dir).map_err(|e| e.to_string())?;
         let dst_path = dst_dir.join(&file_name);
@@ -2127,7 +2120,6 @@ pub async fn media_update_file_folder(
             return Err("destination file already exists".to_string());
         }
 
-        // Move physical file
         std::fs::rename(&src_path, &dst_path).map_err(|e| e.to_string())?;
     }
 

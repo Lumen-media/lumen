@@ -131,33 +131,22 @@ function LayoutComponent() {
         const activeData = active.data.current;
         const overData = over.data.current;
 
-        // Check if we're dropping on a folder (overData.folderPath is defined) or on the root area
         const isDroppingOnFolder = overData?.folderPath !== undefined;
         const isDroppingOnRoot = overData?.type === 'droppable' && !isDroppingOnFolder;
 
-        // Handle dropping on a folder or root
         if (activeData?.type === 'media-file' && (isDroppingOnFolder || isDroppingOnRoot)) {
           const filePath = activeData.filePath;
           const targetFolder = isDroppingOnFolder ? overData.folderPath : '';
           const mediaType = overData?.mediaType as MediaType | undefined;
           const file = activeData?.file as FileInfo | undefined;
 
-          // Check if the target folder is a virtual playlist folder (YouTube playlists)
           const isTargetVirtualFolder = (overData?.isVirtualFolder ?? false);
 
-          // Check if the source file is an online YouTube reference (not downloaded)
-          // An online file has an originalUrl and is not in 'downloaded' status
-          // OR has extension 'url' (URL file reference)
-          // OR has downloadStatus 'missing' (failed download) or 'downloading' (in progress)
-          // OR has no physical file (checked via src_path.exists() in backend)
           const isOnlineFile = file?.originalUrl || file?.extension === 'url' || file?.downloadStatus === 'missing' || file?.downloadStatus === 'downloading';
 
-          // Check if the source file is a downloaded file
           const isDownloadedFile = file?.downloadStatus === 'downloaded';
 
           if (isOnlineFile) {
-            // Online files can be associated with ANY folder (virtual or physical) - just update DB metadata
-            // This allows YouTube references to be organized into playlists or physical folders
             if (mediaType && filePath) {
               fileManagementService
                 .updateFileFolder(mediaType, filePath, targetFolder || '')
@@ -177,13 +166,11 @@ function LayoutComponent() {
             return;
           }
 
-          // Downloaded files cannot be moved to virtual folders
           if (isDownloadedFile && isTargetVirtualFolder) {
             toast.warning(t('Cannot move files to a YouTube playlist folder'));
             return;
           }
 
-          // Only move downloaded files to physical folders
           if (mediaType && filePath && isDownloadedFile) {
             const currentFileFolder = activeData.folder || '';
             if (currentFileFolder !== targetFolder) {
