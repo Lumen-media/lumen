@@ -294,4 +294,9 @@ class FileManagementServiceImpl implements FileManagementService {
   }
 }
 
+export function isOnlineFile(file: FileInfo | null | undefined): boolean {
+  if (!file) return false;
+  return Boolean(file.originalUrl) || file.extension === 'url';
+}
+
 export const fileManagementService = new FileManagementServiceImpl();
