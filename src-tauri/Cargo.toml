@@ -1,6 +1,6 @@
 [package]
 name = "lumen"
-version = "0.5.7"
+version = "0.6.0"
 description = "Desktop software for live events - lyrics, media, slides and remote control from a single interface"
 authors = ["gabrielSantos1101"]
 license = "Apache-2.0"
