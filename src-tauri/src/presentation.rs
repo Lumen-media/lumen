@@ -9,6 +9,7 @@ use quick_xml::events::Event;
 use quick_xml::Reader;
 use serde::Serialize;
 use std::io::Read;
+use std::str;
 use zip::ZipArchive;
 
 /// Text content of a single slide.
@@ -51,9 +52,12 @@ fn extract_text_from_xml(xml: &[u8]) -> String {
                 }
             }
             Ok(Event::Text(ref e)) if in_text_tag => {
-                if let Ok(t) = e.unescape() {
-                    text.push_str(&t);
-                    text.push(' ');
+                // quick-xml 0.39+ moved unescape to a function; need to convert BytesText (&[u8]) to &str first
+                if let Ok(slice) = str::from_utf8(e.as_ref()) {
+                    if let Ok(t) = quick_xml::escape::unescape(slice) {
+                        text.push_str(&t);
+                        text.push(' ');
+                    }
                 }
             }
             Ok(Event::End(ref e)) => {
@@ -96,10 +100,13 @@ fn extract_title(xml: &[u8]) -> Option<String> {
                 }
             }
             Ok(Event::Text(ref e)) if depth > 0 => {
-                if let Ok(t) = e.unescape() {
-                    let trimmed = t.trim();
-                    if !trimmed.is_empty() {
-                        return Some(trimmed.to_string());
+                // quick-xml 0.39+ moved unescape to a function; need to convert BytesText (&[u8]) to &str first
+                if let Ok(slice) = str::from_utf8(e.as_ref()) {
+                    if let Ok(t) = quick_xml::escape::unescape(slice) {
+                        let trimmed = t.trim();
+                        if !trimmed.is_empty() {
+                            return Some(trimmed.to_string());
+                        }
                     }
                 }
             }
