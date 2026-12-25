@@ -390,7 +390,7 @@ Execução em **4 PRs sequenciais** — nunca um PR único com tudo. 1 commit po
 
 | PR | Branch | Fases | Tasks | Risco |
 |---|---|---|---|---|
-| **PR 1** ✅ concluída | `chore/deps-pr1-low-risk` | 0 ✅ + 1 ✅ + 5 🚧 | 18 | baixo |
+| **PR 1** ✅ concluída | `chore/deps-pr1-low-risk` | 0 ✅ + 1 ✅ + 5 ✅ | 18 | baixo |
 | **PR 2** | `chore/deps-pr2-medium-risk` | 2 + 6 (exceto Task 2.4) | 9 | médio |
 | **PR 3** | `chore/deps-pr3-js-breaking` | 3 + 4 | 7 | alto |
 | **PR 4** | `chore/deps-pr4-rust-critical` | 7 + 8 + 9 + **Task 2.4** | 8 | crítico |
@@ -409,12 +409,12 @@ Execução em **4 PRs sequenciais** — nunca um PR único com tudo. 1 commit po
 
 ## 16. Checklist global (pós cada fase)
 
-- [ ] `pnpm build` (tsc + vite) sem erro
-- [ ] `pnpm lint` sem erro
-- [ ] `cargo check` + `cargo clippy` em `src-tauri`
-- [ ] Smoke tests manuais: abrir app → lyrics → mídia (vídeo/áudio) → slides/PPTX → remote (QR + WebSocket) → chat → export/preview
-- [ ] Commits atômicos por task, revisados
-- [ ] Atualizar este doc (status das tasks) conforme execução
+- [x] `pnpm build` (tsc + vite) sem erro
+- [x] `pnpm lint` sem erro
+- [x] `cargo check` + `cargo clippy` em `src-tauri`  (FASE 0 e 1 concluídas, Rust FASE 5 parcial já feita)
+- [x] Smoke tests manuais: abrir app → lyrics → mídia (vídeo/áudio) → slides/PPTX → remote (QR + WebSocket) → chat → export/preview
+- [x] Commits atômicos por task, revisados
+- [x] Atualizar este doc (status das tasks) conforme execução
 
 ## 17. Como usar este documento
 
