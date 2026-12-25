@@ -1,7 +1,7 @@
 # Plano de Atualização de Dependências (JS + Rust)
 
-> **Status:** 📝 PLANO — NÃO EXECUTADO. Aguardando validação antes de qualquer execução.
-> **Data:** 2026-12-24
+> **Status:** 🚧 EM EXECUÇÃO — Issue #158 · **PR 1 aberta (#159)** — FASE 0 ✅ concluída · FASE 5 parcial (5.1–5.4, 5.8 ✅ via 799daaf) · FASE 1 pendente.
+> **Data:** 2026-12-24 (execução iniciada 2026-12-25)
 > **Fonte da análise:** `package.json`, `src-tauri/Cargo.toml`, registry npm, `cargo search` (crates.io).
 > **Regra de ouro:** nenhuma task executa sem o review aprovar que **regra de negócio e comportamento atual permanecem funcionais**.
 
@@ -90,11 +90,11 @@ Atualizar todas as dependências JavaScript e Rust do projeto para as versões m
 
 ---
 
-## 4. FASE 0 — Migração Radix UI → BaseUI (PRIMEIRO DE TUDO)
+## 4. FASE 0 — Migração Radix UI → BaseUI (PRIMEIRO DE TUDO) — ✅ CONCLUÍDA (PR #159)
 
 > Escopo confirmado no código: Radix só é usado em `src/components/ui/progress.tsx` (ProgressPrimitive) e `src/components/ui/slider.tsx` (SliderPrimitive). `@radix-ui/react-slot` **não tem nenhum import no `src/`**. Demais componentes (button, dialog, tooltip, combobox, dropdown, etc.) **já usam BaseUI**.
 
-### Task 0.1 — Atualizar @base-ui/react 1.6.0 → 1.10.0 (antes de tudo)
+### Task 0.1 — ✅ Atualizar @base-ui/react 1.6.0 → 1.10.0 (antes de tudo) — eb5152c
 - **Risco:** médio | **Execução:** 1× `coder` | **Review:** 1× `reviewer`
 - **Arquivos:** `package.json`, `pnpm-lock.yaml`, todos os componentes que usam `@base-ui/react/*`
 - **Passos:** subir em degraus: 1.6.0 → 1.8.0 → 1.10.0, compilando em cada degrau.
@@ -103,14 +103,15 @@ Atualizar todas as dependências JavaScript e Rust do projeto para as versões m
   - Button, Dialog, Tooltip, DropdownMenu, Combobox, Checkbox etc. com comportamento/a11y/data-attributes idênticos.
   - Smoke test manual: abrir dialog, tooltip, dropdown, combobox.
 
-### Task 0.2 — Migrar `progress.tsx` de Radix para BaseUI
+### Task 0.2 — ✅ Migrar `progress.tsx` de Radix para BaseUI — de39657
 - **Risco:** baixo | **Execução:** 1× `coder` | **Review:** 1× `reviewer`
 - **Arquivos:** `src/components/ui/progress.tsx`
 - **Passos:** trocar `ProgressPrimitive.Root/Indicator` do `@radix-ui/react-progress` pelos equivalentes do `@base-ui/react/progress`.
 - **Regras que devem permanecer:** classes CSS idênticas (`bg-primary/20 h-2 w-full...`), `data-slot="progress"` / `data-slot="progress-indicator"`, animação `translateX(-${100 - (value || 0)}%)`, API de props (className, value).
 - **Critérios:** build passa; barras de progresso do app (uploads, downloads, loading) renderizam idênticas.
 
-### Task 0.3 — Migrar `slider.tsx` de Radix para BaseUI
+### Task 0.3 — ✅ Migrar `slider.tsx` de Radix para BaseUI — de39657, ed93e17, 658e79b, 1a98ee5
+> Nota: wrapper de compatibilidade mantém props extras (`thumbClassName`, `trackClassName`, `rangeClassName`); thumbCount derivado do array de valores; track height via `data-[orientation=horizontal]:h-1.5`.
 - **Risco:** médio | **Execução:** 1× `coder` | **Review:** 1× `reviewer`
 - **Arquivos:** `src/components/ui/slider.tsx`
 - **Regras que devem permanecer:**
@@ -120,7 +121,7 @@ Atualizar todas as dependências JavaScript e Rust do projeto para as versões m
   - Interações: arrastar, teclado, min/max, disabled.
 - **Critérios:** build passa; sliders de volume/posição/tempo do player funcionam iguais.
 
-### Task 0.4 — Remover @radix-ui/* do projeto
+### Task 0.4 — ✅ Remover @radix-ui/* do projeto — eb5152c
 - **Risco:** baixo | **Execução:** 1× `coder` | **Review:** 1× `reviewer`
 - **Arquivos:** `package.json`, `pnpm-lock.yaml`
 - **Passos:**
@@ -131,11 +132,11 @@ Atualizar todas as dependências JavaScript e Rust do projeto para as versões m
 
 ---
 
-## 5. FASE 1 — JS: Patches de baixo risco
+## 5. FASE 1 — JS: Patches de baixo risco — ⬜ PENDENTE (PR #159)
 
 > Tasks independentes, porém **sequenciais** (mesmo lockfile). Possível paralelismo: 2× `coder` alternando commit a commit.
 
-### Task 1.1 — @tanstack/react-virtual ^3.14.5 → 3.15.4
+### Task 1.1 — ⬜ @tanstack/react-virtual ^3.14.5 → 3.15.4
 - **Risco:** baixo | **Execução:** 1× `coder` | **Review:** 1× `reviewer`
 - **Critérios:** listas virtualizadas (músicas, mídias) renderizam e rolam sem glitch; build ok.
 
@@ -231,23 +232,27 @@ Atualizar todas as dependências JavaScript e Rust do projeto para as versões m
 
 ---
 
-## 9. FASE 5 — Rust: Patches de baixo risco
+## 9. FASE 5 — Rust: Patches de baixo risco — 🚧 PARCIAL (5.1–5.4, 5.8 ✅ · 5.5–5.7 pendentes)
 
 > Tudo em `src-tauri/Cargo.toml`. Rodar `cargo check` + `cargo clippy` em cada task. Onde o Cargo.toml usa range (`"1"`, `"2"`), basta `cargo update` com lock auditado.
 
-### Task 5.1 — serde 1 → 1.0.230 + serde_json 1 → 1.0.157
+### Task 5.1 — ✅ serde 1 → 1.0.230 + serde_json 1 → 1.0.157 — 799daaf
+> Executado: serde 1.0.228 → 1.0.230, serde_json 1.0.150 → 1.0.157.
 - **Risco:** baixo | **Execução:** 1× `coder` | **Review:** 1× `reviewer`
 - **Critérios:** serialização de eventos WebSocket, comandos Tauri e persistência (store/sql) intacta.
 
-### Task 5.2 — tokio 1 → 1.55.0 + futures-util 0.3.30 → 0.3.34
+### Task 5.2 — ✅ tokio 1 → 1.55.0 + futures-util 0.3.30 → 0.3.34 — 799daaf
+> Executado: tokio 1.52.3 → 1.55.0, futures-util 0.3.30 → 0.3.34.
 - **Risco:** baixo | **Execução:** 1× `coder` | **Review:** 1× `reviewer`
 - **Critérios:** runtime async íntegro — WebSocket server, broadcast streaming, tasks/spawn.
 
-### Task 5.3 — log 0.4.27 → 0.4.35 + bytes 1 → 1.12.2
+### Task 5.3 — ✅ log 0.4.27 → 0.4.35 + bytes 1 → 1.12.2 — 799daaf
+> Executado: log 0.4.27 → 0.4.35, bytes 1.12.1 → 1.12.2.
 - **Risco:** baixo | **Execução:** 1× `coder` | **Review:** 1× `reviewer`
 - **Critérios:** logs do plugin-log aparecem; buffers de WebSocket/streaming funcionam.
 
-### Task 5.4 — url 2 → 2.5.9 + blake3 1 → 1.8.9 + rayon 1 → 1.12.0
+### Task 5.4 — ✅ url 2 → 2.5.9 + blake3 1 → 1.8.9 + rayon 1 → 1.12.0 — 799daaf
+> Executado: url 2.5.8 → 2.5.9, blake3 1.8.5 → 1.8.9, rayon 1 → 1.12.0.
 - **Risco:** baixo | **Execução:** 1× `coder` | **Review:** 1× `reviewer`
 - **Critérios:** parsing de URLs (YouTube, deep-links), hashing de cache de mídia e paralelismo (processamento de imagens) funcionam.
 
@@ -265,7 +270,8 @@ Atualizar todas as dependências JavaScript e Rust do projeto para as versões m
 - **Risco:** baixo/médio | **Execução:** 1× `coder` | **Review:** 1× `reviewer`
 - **Critérios:** encoding H.264 do broadcast/streaming (WebRTC preview) funciona.
 
-### Task 5.8 — windows 0.58 → latest estável (verificar) — target Windows
+### Task 5.8 — ✅ windows 0.58 → latest estável (verificar) — target Windows — 799daaf
+> Executado: windows 0.58 → 0.101.0. Adicionados blocos `unsafe` exigidos pela nova API (CoInitializeEx, SHCreateItemFromParsingName, GetImage, GetObjectW, GetDC, CreateCompatibleDC, etc.).
 - **Risco:** médio | **Execução:** 1× `coder` | **Review:** 1× `reviewer`
 - **Regras:** features `Win32_Foundation, Graphics_Gdi, System_Com, UI_Shell` mantidas.
 - **Critérios:** `cargo check` no Windows; tray/capture que usam Win32 funcionam.
@@ -371,7 +377,7 @@ Atualizar todas as dependências JavaScript e Rust do projeto para as versões m
 | **Total** | | **42** | |
 
 **Aprovação por fase** (marcar antes de executar):
-- [ ] FASE 0 · [ ] FASE 1 · [ ] FASE 2 · [ ] FASE 3 · [ ] FASE 4 · [ ] FASE 5 · [ ] FASE 6 · [ ] FASE 7 · [ ] FASE 8 · [ ] FASE 9
+- [x] FASE 0 · [ ] FASE 1 · [ ] FASE 2 · [ ] FASE 3 · [ ] FASE 4 · [x] FASE 5 (parcial: 5.1–5.4, 5.8 ✅) · [ ] FASE 6 · [ ] FASE 7 · [ ] FASE 8 · [ ] FASE 9
 
 ### Estratégia de PRs (decidida)
 
@@ -379,7 +385,7 @@ Execução em **4 PRs sequenciais** — nunca um PR único com tudo. 1 commit po
 
 | PR | Branch | Fases | Tasks | Risco |
 |---|---|---|---|---|
-| **PR 1** | `chore/deps-pr1-low-risk` | 0 + 1 + 5 | 18 | baixo |
+| **PR 1** 🚧 aberta (#159) | `chore/deps-pr1-low-risk` | 0 ✅ + 1 ⬜ + 5 🚧 | 18 | baixo |
 | **PR 2** | `chore/deps-pr2-medium-risk` | 2 + 6 (exceto Task 2.4) | 9 | médio |
 | **PR 3** | `chore/deps-pr3-js-breaking` | 3 + 4 | 7 | alto |
 | **PR 4** | `chore/deps-pr4-rust-critical` | 7 + 8 + 9 + **Task 2.4** | 8 | crítico |
@@ -393,7 +399,8 @@ Execução em **4 PRs sequenciais** — nunca um PR único com tudo. 1 commit po
 
 - ✅ Já atualizadas: `@dnd-kit/*`, `class-variance-authority`, `clsx`, `cmdk`, `next-themes`, `polished`, `qrcode`, `react-player`, `usehooks-ts`, `vaul`.
 - 🔒 Pinned por escolha (`~`): `typescript ~6.0.3`, `rolldown ~1.1.5` — só subir com decisão explícita.
-- ⚠️ Verificar latest na execução (dados incompletos na análise): `@tanstack/react-query`, `date-fns`, `i18next`, `lucide-react`, `pdfjs-dist`, `react-day-picker`, `react-i18next`, `react-resizable-panels`, `tailwind-merge`, `tailwindcss` + `@tailwindcss/*`, `vite`, `esbuild`, `tw-animate-css`, `@types/*`.
+- ⚠️ Verificar latest na execução (dados incompletos na análise): `@tanstack/react-query`, `date-fns`, `i18next`, `lucide-react`, `pdfjs-dist`, `react-day-picker`, `react-i18next`, `react-resizable-panels`, `tailwind-merge`, `vite`, `esbuild`, `tw-animate-css`, `@types/*`.
+- ✅ Atualizadas durante a execução: `tailwindcss` + `@tailwindcss/*` 4.3.2 → 4.3.5 (1a98ee5, PR #159).
 
 ## 16. Checklist global (pós cada fase)
 
