@@ -1,6 +1,6 @@
 # Plano de Atualização de Dependências (JS + Rust)
 
-> **Status:** 🚧 EM EXECUÇÃO — Issue #158 · **PR 1 aberta (#159)** — FASE 0 ✅ concluída · FASE 5 parcial (5.1–5.4, 5.8 ✅ via 799daaf) · FASE 1 pendente.
+> **Status:** 🚧 EM EXECUÇÃO — Issue #158 · **PR 1 concluída (#159)** — FASE 0 ✅ concluída · FASE 1 ✅ concluída · FASE 5 parcial (5.1–5.4, 5.8 ✅ via 799daaf) · FASE 2+ pendentes.
 > **Data:** 2026-12-24 (execução iniciada 2026-12-25)
 > **Fonte da análise:** `package.json`, `src-tauri/Cargo.toml`, registry npm, `cargo search` (crates.io).
 > **Regra de ouro:** nenhuma task executa sem o review aprovar que **regra de negócio e comportamento atual permanecem funcionais**.
@@ -132,11 +132,16 @@ Atualizar todas as dependências JavaScript e Rust do projeto para as versões m
 
 ---
 
-## 5. FASE 1 — JS: Patches de baixo risco — ⬜ PENDENTE (PR #159)
+## 5. FASE 1 — JS: Patches de baixo risco — ✅ CONCLUÍDA (PR #159)
 
-> Tasks independentes, porém **sequenciais** (mesmo lockfile). Possível paralelismo: 2× `coder` alternando commit a commit.
+> Tasks independentes, porém **sequenciais** (mesmo lockfile).
 
-### Task 1.1 — ⬜ @tanstack/react-virtual ^3.14.5 → 3.15.4
+### Task 1.1 — ✅ @tanstack/react-virtual ^3.14.5 → ^3.15.4 — aaddbb4
+### Task 1.2 — ✅ sonner ^2.0.7 → ^2.0.8 — d02e517
+### Task 1.3 — ✅ zustand ^5.0.14 → ^5.1.1 — cd830b3
+### Task 1.4 — ✅ dompurify ^3.4.15 → ^3.5.2 — 0e64394
+### Task 1.5 — ✅ @tanstack/react-form ^1.33.0 → ^1.33.6 + react-colorful ^5.8.1 → ^5.9.0 — 1ba909e
+### Task 1.6 — ✅ @vitejs/plugin-react-swc ^4.3.1 → ^4.3.3 — 6b540b8
 - **Risco:** baixo | **Execução:** 1× `coder` | **Review:** 1× `reviewer`
 - **Critérios:** listas virtualizadas (músicas, mídias) renderizam e rolam sem glitch; build ok.
 
@@ -377,7 +382,7 @@ Atualizar todas as dependências JavaScript e Rust do projeto para as versões m
 | **Total** | | **42** | |
 
 **Aprovação por fase** (marcar antes de executar):
-- [x] FASE 0 · [ ] FASE 1 · [ ] FASE 2 · [ ] FASE 3 · [ ] FASE 4 · [x] FASE 5 (parcial: 5.1–5.4, 5.8 ✅) · [ ] FASE 6 · [ ] FASE 7 · [ ] FASE 8 · [ ] FASE 9
+- [x] FASE 0 · [x] FASE 1 · [ ] FASE 2 · [ ] FASE 3 · [ ] FASE 4 · [x] FASE 5 (parcial: 5.1–5.4, 5.8 ✅) · [ ] FASE 6 · [ ] FASE 7 · [ ] FASE 8 · [ ] FASE 9
 
 ### Estratégia de PRs (decidida)
 
@@ -385,7 +390,7 @@ Execução em **4 PRs sequenciais** — nunca um PR único com tudo. 1 commit po
 
 | PR | Branch | Fases | Tasks | Risco |
 |---|---|---|---|---|
-| **PR 1** 🚧 aberta (#159) | `chore/deps-pr1-low-risk` | 0 ✅ + 1 ⬜ + 5 🚧 | 18 | baixo |
+| **PR 1** ✅ concluída | `chore/deps-pr1-low-risk` | 0 ✅ + 1 ✅ + 5 🚧 | 18 | baixo |
 | **PR 2** | `chore/deps-pr2-medium-risk` | 2 + 6 (exceto Task 2.4) | 9 | médio |
 | **PR 3** | `chore/deps-pr3-js-breaking` | 3 + 4 | 7 | alto |
 | **PR 4** | `chore/deps-pr4-rust-critical` | 7 + 8 + 9 + **Task 2.4** | 8 | crítico |
