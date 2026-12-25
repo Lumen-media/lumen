@@ -1,26 +1,14 @@
-'use client';
+import { Slider as SliderPrimitive } from "@base-ui/react/slider"
+import { cn } from "cn"
 
-import type { SliderRootChangeEventDetails, SliderRootCommitEventDetails } from '@base-ui/react/slider';
-import { Slider as SliderPrimitive } from '@base-ui/react/slider';
-import * as React from 'react';
+type SliderProps<Value extends number | readonly number[] = number | readonly number[]> =
+  SliderPrimitive.Root.Props<Value> & {
+    thumbClassName?: string
+    trackClassName?: string
+    rangeClassName?: string
+  }
 
-import { cn } from '@/lib/utils';
-
-interface SliderProps extends Omit<React.ComponentProps<typeof SliderPrimitive.Root>, 
-  | 'onValueChange' 
-  | 'onValueCommitted'
-  | 'value'
-> {
-  'aria-label'?: string;
-  thumbClassName?: string;
-  trackClassName?: string;
-  rangeClassName?: string;
-  value?: number[];
-  onValueChange?: (value: number[]) => void;
-  onValueCommit?: (value: number[]) => void;
-}
-
-function Slider({
+function Slider<Value extends number | readonly number[] = number | readonly number[]>({
   className,
   thumbClassName,
   trackClassName,
@@ -29,92 +17,54 @@ function Slider({
   value,
   min = 0,
   max = 100,
-  onValueChange,
-  onValueCommit,
   ...props
-}: SliderProps) {
-  const thumbCount = React.useMemo(() => {
-    // Count number of thumbs to render
-    // BaseUI: single value = 1 thumb, multiple values = multiple thumbs
-    if (value) return value.length;
-    if (defaultValue) return Array.isArray(defaultValue) ? defaultValue.length : 1;
-    return 1;
-  }, [value, defaultValue]);
-
-  // For BaseUI single-value slider: pass [clampedValue] to render:
-  // - One thumb at the value position
-  // - Indicator (progress bar) from 0 to value
-  // No transformation needed - BaseUI handles this correctly with a single-element array
-  const baseUiValue = React.useMemo(() => {
-    if (value) {
-      // Clamp each value in the array
-      const clampedValues = value.map(v => Math.max(min, Math.min(v, max)));
-      return clampedValues;
-    }
-    if (defaultValue) {
-      if (Array.isArray(defaultValue)) {
-        return defaultValue.map(v => Math.max(min, Math.min(v, max)));
-      }
-      return [min, max];
-    }
-    return [min, max];
-  }, [value, defaultValue, min, max]);
-
-  const handleValueChange = React.useCallback((newValue: number | readonly number[], _eventDetails: SliderRootChangeEventDetails) => {
-    // BaseUI passes the value as array for multi-value, or single number
-    const values = Array.isArray(newValue) ? [...newValue] : [newValue];
-    onValueChange?.(values);
-  }, [onValueChange]);
-
-  const handleValueCommitted = React.useCallback((newValue: number | readonly number[], _eventDetails: SliderRootCommitEventDetails) => {
-    const values = Array.isArray(newValue) ? [...newValue] : [newValue];
-    onValueCommit?.(values);
-  }, [onValueCommit]);
+}: SliderProps<Value>) {
+  const _values = Array.isArray(value)
+    ? value
+    : Array.isArray(defaultValue)
+      ? defaultValue
+      : [min, max]
 
   return (
-    <SliderPrimitive.Root
+    <SliderPrimitive.Root<Value>
+      className={cn("data-[orientation=horizontal]:w-full data-horizontal:w-full data-[orientation=vertical]:h-full data-vertical:h-full", className)}
       data-slot="slider"
       defaultValue={defaultValue}
-      value={baseUiValue as number | number[] | undefined}
+      value={value}
       min={min}
       max={max}
-      onValueChange={handleValueChange}
-      onValueCommitted={handleValueCommitted}
-      className={cn(
-        'group relative flex w-full touch-none items-center select-none data-[disabled]:opacity-50 data-[orientation=vertical]:h-full data-[orientation=vertical]:min-h-44 data-[orientation=vertical]:w-auto data-[orientation=vertical]:flex-col',
-        className
-      )}
+      thumbAlignment="edge"
       {...props}
     >
-      <SliderPrimitive.Control>
+      <SliderPrimitive.Control className="relative flex w-full touch-none items-center select-none data-disabled:opacity-50 data-[orientation=vertical]:h-full data-vertical:h-full data-[orientation=vertical]:min-h-40 data-vertical:min-h-40 data-[orientation=vertical]:w-auto data-vertical:w-auto data-[orientation=vertical]:flex-col data-vertical:flex-col">
         <SliderPrimitive.Track
           data-slot="slider-track"
           className={cn(
-            'bg-muted relative grow overflow-hidden rounded-full data-[orientation=horizontal]:h-1.5 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-1.5',
-            trackClassName
+            "relative grow overflow-hidden rounded-full bg-muted select-none data-[orientation=horizontal]:h-1.5 data-horizontal:h-1.5 data-[orientation=horizontal]:w-full data-horizontal:w-full data-[orientation=vertical]:h-full data-vertical:h-full data-vertical:w-1 data-[orientation=vertical]:w-1",
+            trackClassName,
           )}
         >
           <SliderPrimitive.Indicator
             data-slot="slider-range"
             className={cn(
-              'bg-primary absolute',
-              rangeClassName
+              "bg-primary select-none data-[orientation=horizontal]:h-full data-horizontal:h-full data-[orientation=vertical]:w-full data-vertical:w-full",
+              rangeClassName,
             )}
           />
-          {Array.from({ length: thumbCount }, (_, i) => (
-            <SliderPrimitive.Thumb
-              data-slot="slider-thumb"
-              key={`thumb-${i}`}
-              className={cn(
-                'border-primary bg-background ring-ring/50 block size-4 shrink-0 rounded-full border shadow-sm transition-[color,box-shadow] focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50',
-                thumbClassName
-              )}
-            />
-          ))}
         </SliderPrimitive.Track>
+        {Array.from({ length: _values.length }, (_, index) => (
+          <SliderPrimitive.Thumb
+            data-slot="slider-thumb"
+            key={index}
+            className={cn(
+              "relative block size-3 shrink-0 rounded-full border border-ring bg-white ring-ring/50 transition-[color,box-shadow] select-none after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50",
+              thumbClassName,
+            )}
+          />
+        ))}
       </SliderPrimitive.Control>
     </SliderPrimitive.Root>
-  );
+  )
 }
 
-export { Slider };
+export { Slider }

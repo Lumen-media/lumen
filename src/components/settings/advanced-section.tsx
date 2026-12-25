@@ -272,7 +272,7 @@ export function AdvancedSection() {
             step={1}
             value={[zoomDraft]}
             onValueChange={(value) => setZoomDraft(value[0] ?? DEFAULT_ZOOM_LEVEL)}
-            onValueCommit={(value) => setZoomLevel(value[0] ?? DEFAULT_ZOOM_LEVEL)}
+            onValueCommitted={(value) => setZoomLevel(value[0] ?? DEFAULT_ZOOM_LEVEL)}
             aria-label={t('Interface Zoom')}
           />
           <div className="flex items-center justify-between text-[11px] text-muted-foreground">

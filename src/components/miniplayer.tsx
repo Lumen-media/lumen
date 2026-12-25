@@ -45,23 +45,21 @@ export function MiniPlayer({ className }: MiniPlayerProps) {
   const { t } = useTranslation();
   const [youtubeQuality, setYouTubeQuality] = useState<string>('Auto');
 
-  // Derive isYouTube: video type AND valid YouTube URL
   const isYouTube = player.localMediaType === 'video' && urlMediaService.parseYouTubeUrl(player.currentFilePath ?? '') !== null;
 
-  // Load saved YouTube quality preference
   useEffect(() => {
     if (!isYouTube) return;
     getSetting('youtube_quality')
       .then((saved) => {
         if (saved) setYouTubeQuality(saved);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [isYouTube]);
 
   const handleQualitySelect = async (quality: string) => {
     setYouTubeQuality(quality);
     await saveSetting('youtube_quality', quality);
-    emit('set-quality', { quality }).catch(() => {});
+    emit('set-quality', { quality }).catch(() => { });
   };
 
   useEffect(() => {
@@ -109,8 +107,8 @@ export function MiniPlayer({ className }: MiniPlayerProps) {
           remoteThumbnailUrl: hit.remoteThumbnailUrl ?? undefined,
           downloadStatus:
             hit.downloadStatus === 'not_downloaded' ||
-            hit.downloadStatus === 'downloaded' ||
-            hit.downloadStatus === 'missing'
+              hit.downloadStatus === 'downloaded' ||
+              hit.downloadStatus === 'missing'
               ? hit.downloadStatus
               : hit.originalUrl
                 ? 'not_downloaded'
@@ -152,15 +150,13 @@ export function MiniPlayer({ className }: MiniPlayerProps) {
           ) : (
             <>
               <Slider
+                orientation='horizontal'
                 min={0}
                 max={Math.max(player.localDuration, 1)}
                 value={[Math.min(player.localTime, Math.max(player.localDuration, 1))]}
                 onValueChange={player.handleSliderChange}
-                onValueCommit={player.handleSliderCommit}
+                onValueCommitted={player.handleSliderCommit}
                 onPointerDown={() => player.setIsDragging(true)}
-                trackClassName="bg-muted"
-                rangeClassName="bg-primary"
-                thumbClassName="size-2.5 border-primary bg-primary shadow-none focus-visible:ring-0"
               />
               {(player.localTime > 0 || player.localDuration > 0) && (
                 <div className="flex justify-between text-xs text-muted-foreground">
@@ -312,11 +308,7 @@ export function MiniPlayer({ className }: MiniPlayerProps) {
               max={100}
               value={[player.volume]}
               onValueChange={player.handleVolumeChange}
-              onValueCommit={player.handleVolumeCommit}
-              className="h-7"
-              trackClassName="bg-muted"
-              rangeClassName="bg-primary"
-              thumbClassName="size-3 border-primary bg-primary shadow-none focus-visible:ring-0"
+              onValueCommitted={player.handleVolumeCommit}
             />
           </HoverCardContent>
         </HoverCard>
