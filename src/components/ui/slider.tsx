@@ -33,9 +33,30 @@ function Slider({
   onValueCommit,
   ...props
 }: SliderProps) {
-  const _values = React.useMemo(() => {
-    if (value) return value;
-    if (defaultValue) return Array.isArray(defaultValue) ? defaultValue : [min, max];
+  const thumbCount = React.useMemo(() => {
+    // Count number of thumbs to render
+    // BaseUI: single value = 1 thumb, multiple values = multiple thumbs
+    if (value) return value.length;
+    if (defaultValue) return Array.isArray(defaultValue) ? defaultValue.length : 1;
+    return 1;
+  }, [value, defaultValue]);
+
+  // For BaseUI single-value slider: pass [clampedValue] to render:
+  // - One thumb at the value position
+  // - Indicator (progress bar) from 0 to value
+  // No transformation needed - BaseUI handles this correctly with a single-element array
+  const baseUiValue = React.useMemo(() => {
+    if (value) {
+      // Clamp each value in the array
+      const clampedValues = value.map(v => Math.max(min, Math.min(v, max)));
+      return clampedValues;
+    }
+    if (defaultValue) {
+      if (Array.isArray(defaultValue)) {
+        return defaultValue.map(v => Math.max(min, Math.min(v, max)));
+      }
+      return [min, max];
+    }
     return [min, max];
   }, [value, defaultValue, min, max]);
 
@@ -54,7 +75,7 @@ function Slider({
     <SliderPrimitive.Root
       data-slot="slider"
       defaultValue={defaultValue}
-      value={value}
+      value={baseUiValue as number | number[] | undefined}
       min={min}
       max={max}
       onValueChange={handleValueChange}
@@ -76,11 +97,11 @@ function Slider({
           <SliderPrimitive.Indicator
             data-slot="slider-range"
             className={cn(
-              'bg-primary absolute data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full',
+              'bg-primary absolute',
               rangeClassName
             )}
           />
-          {Array.from({ length: _values.length }, (_, i) => (
+          {Array.from({ length: thumbCount }, (_, i) => (
             <SliderPrimitive.Thumb
               data-slot="slider-thumb"
               key={`thumb-${i}`}
