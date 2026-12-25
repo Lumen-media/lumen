@@ -1,17 +1,14 @@
-'use client';
+import { Slider as SliderPrimitive } from "@base-ui/react/slider"
+import { cn } from "cn"
 
-import * as SliderPrimitive from '@radix-ui/react-slider';
-import * as React from 'react';
+type SliderProps<Value extends number | readonly number[] = number | readonly number[]> =
+  SliderPrimitive.Root.Props<Value> & {
+    thumbClassName?: string
+    trackClassName?: string
+    rangeClassName?: string
+  }
 
-import { cn } from '@/lib/utils';
-
-interface SliderProps extends React.ComponentProps<typeof SliderPrimitive.Root> {
-  thumbClassName?: string;
-  trackClassName?: string;
-  rangeClassName?: string;
-}
-
-function Slider({
+function Slider<Value extends number | readonly number[] = number | readonly number[]>({
   className,
   thumbClassName,
   trackClassName,
@@ -21,58 +18,53 @@ function Slider({
   min = 0,
   max = 100,
   ...props
-}: SliderProps) {
-  const _values = React.useMemo(
-    () => (Array.isArray(value) ? value : Array.isArray(defaultValue) ? defaultValue : [min, max]),
-    [value, defaultValue, min, max]
-  );
-
-  const id = React.useId();
-  const thumbKeys = React.useMemo(
-    () => Array.from({ length: _values.length }, (_, i) => `${id}-${i}`),
-    [_values.length, id]
-  );
+}: SliderProps<Value>) {
+  const _values = Array.isArray(value)
+    ? value
+    : Array.isArray(defaultValue)
+      ? defaultValue
+      : [min, max]
 
   return (
-    <SliderPrimitive.Root
+    <SliderPrimitive.Root<Value>
+      className={cn("data-[orientation=horizontal]:w-full data-horizontal:w-full data-[orientation=vertical]:h-full data-vertical:h-full", className)}
       data-slot="slider"
       defaultValue={defaultValue}
       value={value}
       min={min}
       max={max}
-      className={cn(
-        'group relative flex w-full touch-none items-center select-none data-[disabled]:opacity-50 data-[orientation=vertical]:h-full data-[orientation=vertical]:min-h-44 data-[orientation=vertical]:w-auto data-[orientation=vertical]:flex-col',
-        className
-      )}
+      thumbAlignment="edge"
       {...props}
     >
-      <SliderPrimitive.Track
-        data-slot="slider-track"
-        className={cn(
-          'bg-muted relative grow overflow-hidden rounded-full data-[orientation=horizontal]:h-1.5 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-1.5',
-          trackClassName
-        )}
-      >
-        <SliderPrimitive.Range
-          data-slot="slider-range"
+      <SliderPrimitive.Control className="relative flex w-full touch-none items-center select-none data-disabled:opacity-50 data-[orientation=vertical]:h-full data-vertical:h-full data-[orientation=vertical]:min-h-40 data-vertical:min-h-40 data-[orientation=vertical]:w-auto data-vertical:w-auto data-[orientation=vertical]:flex-col data-vertical:flex-col">
+        <SliderPrimitive.Track
+          data-slot="slider-track"
           className={cn(
-            'bg-primary absolute data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full',
-            rangeClassName
+            "relative grow overflow-hidden rounded-full bg-muted select-none data-[orientation=horizontal]:h-1.5 data-horizontal:h-1.5 data-[orientation=horizontal]:w-full data-horizontal:w-full data-[orientation=vertical]:h-full data-vertical:h-full data-vertical:w-1 data-[orientation=vertical]:w-1",
+            trackClassName,
           )}
-        />
-      </SliderPrimitive.Track>
-      {Array.from({ length: _values.length }, (_, i) => (
-        <SliderPrimitive.Thumb
-          data-slot="slider-thumb"
-          key={thumbKeys[i]}
-          className={cn(
-            'border-primary bg-background ring-ring/50 block size-4 shrink-0 rounded-full border shadow-sm transition-[color,box-shadow] focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50',
-            thumbClassName
-          )}
-        />
-      ))}
+        >
+          <SliderPrimitive.Indicator
+            data-slot="slider-range"
+            className={cn(
+              "bg-primary select-none data-[orientation=horizontal]:h-full data-horizontal:h-full data-[orientation=vertical]:w-full data-vertical:w-full",
+              rangeClassName,
+            )}
+          />
+        </SliderPrimitive.Track>
+        {Array.from({ length: _values.length }, (_, index) => (
+          <SliderPrimitive.Thumb
+            data-slot="slider-thumb"
+            key={index}
+            className={cn(
+              "relative block size-3 shrink-0 rounded-full border border-ring bg-white ring-ring/50 transition-[color,box-shadow] select-none after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50",
+              thumbClassName,
+            )}
+          />
+        ))}
+      </SliderPrimitive.Control>
     </SliderPrimitive.Root>
-  );
+  )
 }
 
-export { Slider };
+export { Slider }

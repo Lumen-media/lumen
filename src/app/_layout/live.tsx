@@ -235,7 +235,7 @@ function RouteComponent() {
                 <Slider
                   value={[shownMasterVolume]}
                   onValueChange={([value]) => setMasterDrag(value)}
-                  onValueCommit={([value]) => commitMasterVolume(value)}
+                  onValueCommitted={([value]) => commitMasterVolume(value)}
                 />
                 <span className="w-8 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
                   {shownMasterVolume}
@@ -265,7 +265,7 @@ function RouteComponent() {
                           onValueChange={([value]) =>
                             handleDeviceVolumeChange(device.device_id, value)
                           }
-                          onValueCommit={([value]) => commitDeviceVolume(device.device_id, value)}
+                          onValueCommitted={([value]) => commitDeviceVolume(device.device_id, value)}
                         />
                         <span className="w-7 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
                           {shownDeviceVolume(device.device_id)}
