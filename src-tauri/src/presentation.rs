@@ -9,7 +9,6 @@ use quick_xml::events::Event;
 use quick_xml::Reader;
 use serde::Serialize;
 use std::io::Read;
-use std::str;
 use zip::ZipArchive;
 
 /// Text content of a single slide.
@@ -47,21 +46,20 @@ fn extract_text_from_xml(xml: &[u8]) -> String {
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(ref e)) | Ok(Event::Empty(ref e)) => {
-                if e.name().as_ref() == b"a:t" {
+                // quick-xml 0.43: name().as_ref() returns &str
+                if e.name().as_ref() == "a:t" {
                     in_text_tag = true;
                 }
             }
             Ok(Event::Text(ref e)) if in_text_tag => {
-                // quick-xml 0.39+ moved unescape to a function; need to convert BytesText (&[u8]) to &str first
-                if let Ok(slice) = str::from_utf8(e.as_ref()) {
-                    if let Ok(t) = quick_xml::escape::unescape(slice) {
-                        text.push_str(&t);
-                        text.push(' ');
-                    }
+                // quick-xml 0.43: BytesText derefs to &str, so as_ref() yields &str directly
+                if let Ok(t) = quick_xml::escape::unescape(e.as_ref()) {
+                    text.push_str(&t);
+                    text.push(' ');
                 }
             }
             Ok(Event::End(ref e)) => {
-                if e.name().as_ref() == b"a:t" {
+                if e.name().as_ref() == "a:t" {
                     in_text_tag = false;
                 }
             }
@@ -89,24 +87,22 @@ fn extract_title(xml: &[u8]) -> Option<String> {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(ref e)) => {
                 let name = e.name();
-                if name.as_ref() == b"p:presentation" || name.as_ref() == b"presentation" {
+                if name.as_ref() == "p:presentation" || name.as_ref() == "presentation" {
                     depth += 1;
                 }
             }
             Ok(Event::End(ref e)) => {
                 let name = e.name();
-                if name.as_ref() == b"p:presentation" || name.as_ref() == b"presentation" {
+                if name.as_ref() == "p:presentation" || name.as_ref() == "presentation" {
                     depth -= 1;
                 }
             }
             Ok(Event::Text(ref e)) if depth > 0 => {
-                // quick-xml 0.39+ moved unescape to a function; need to convert BytesText (&[u8]) to &str first
-                if let Ok(slice) = str::from_utf8(e.as_ref()) {
-                    if let Ok(t) = quick_xml::escape::unescape(slice) {
-                        let trimmed = t.trim();
-                        if !trimmed.is_empty() {
-                            return Some(trimmed.to_string());
-                        }
+                // quick-xml 0.43: BytesText derefs to &str, so as_ref() yields &str directly
+                if let Ok(t) = quick_xml::escape::unescape(e.as_ref()) {
+                    let trimmed = t.trim();
+                    if !trimmed.is_empty() {
+                        return Some(trimmed.to_string());
                     }
                 }
             }
