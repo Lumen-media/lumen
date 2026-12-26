@@ -557,7 +557,7 @@ fn handle_audio_event(
 /// Serializes a payload into a WebSocket text message.
 fn json_message<T: Serialize>(payload: &T) -> Result<Message, String> {
     serde_json::to_string(payload)
-        .map(Message::Text)
+        .map(|s| Message::Text(s.into()))
         .map_err(|e| e.to_string())
 }
 
@@ -1150,7 +1150,7 @@ async fn handle_chat_event(
                     continue;
                 }
                 if let Some(tx) = &session.sender {
-                    let _ = tx.send(Message::Text(serde_json::to_string(&payload).unwrap_or_default()));
+                    let _ = tx.send(Message::Text(serde_json::to_string(&payload).unwrap_or_default().into()));
                 }
             }
 
