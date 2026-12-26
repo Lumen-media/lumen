@@ -46,13 +46,11 @@ fn extract_text_from_xml(xml: &[u8]) -> String {
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(ref e)) | Ok(Event::Empty(ref e)) => {
-                // quick-xml 0.43: name().as_ref() returns &str
                 if e.name().as_ref() == "a:t" {
                     in_text_tag = true;
                 }
             }
             Ok(Event::Text(ref e)) if in_text_tag => {
-                // quick-xml 0.43: BytesText derefs to &str, so as_ref() yields &str directly
                 if let Ok(t) = quick_xml::escape::unescape(e.as_ref()) {
                     text.push_str(&t);
                     text.push(' ');
@@ -98,7 +96,6 @@ fn extract_title(xml: &[u8]) -> Option<String> {
                 }
             }
             Ok(Event::Text(ref e)) if depth > 0 => {
-                // quick-xml 0.43: BytesText derefs to &str, so as_ref() yields &str directly
                 if let Ok(t) = quick_xml::escape::unescape(e.as_ref()) {
                     let trimmed = t.trim();
                     if !trimmed.is_empty() {
