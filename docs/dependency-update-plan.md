@@ -382,7 +382,7 @@ Atualizar todas as dependências JavaScript e Rust do projeto para as versões m
 | **Total** | | **42** | |
 
 **Aprovação por fase** (marcar antes de executar):
-- [x] FASE 0 · [x] FASE 1 · [ ] FASE 2 · [ ] FASE 3 · [ ] FASE 4 · [x] FASE 5 (parcial: 5.1–5.4, 5.8 ✅) · [ ] FASE 6 · [ ] FASE 7 · [ ] FASE 8 · [ ] FASE 9
+- [x] FASE 0 · [x] FASE 1 · [x] FASE 2 · [ ] FASE 3 · [ ] FASE 4 · [x] FASE 5 (parcial: 5.1–5.4, 5.8 ✅) · [x] FASE 6 · [ ] FASE 7 · [ ] FASE 8 · [ ] FASE 9
 
 ### Estratégia de PRs (decidida)
 

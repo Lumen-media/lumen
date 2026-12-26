@@ -46,18 +46,20 @@ fn extract_text_from_xml(xml: &[u8]) -> String {
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(ref e)) | Ok(Event::Empty(ref e)) => {
-                if e.name().as_ref() == b"a:t" {
+                // quick-xml 0.43: name().as_ref() returns &str
+                if e.name().as_ref() == "a:t" {
                     in_text_tag = true;
                 }
             }
             Ok(Event::Text(ref e)) if in_text_tag => {
-                if let Ok(t) = e.unescape() {
+                // quick-xml 0.43: BytesText derefs to &str, so as_ref() yields &str directly
+                if let Ok(t) = quick_xml::escape::unescape(e.as_ref()) {
                     text.push_str(&t);
                     text.push(' ');
                 }
             }
             Ok(Event::End(ref e)) => {
-                if e.name().as_ref() == b"a:t" {
+                if e.name().as_ref() == "a:t" {
                     in_text_tag = false;
                 }
             }
@@ -85,18 +87,19 @@ fn extract_title(xml: &[u8]) -> Option<String> {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(ref e)) => {
                 let name = e.name();
-                if name.as_ref() == b"p:presentation" || name.as_ref() == b"presentation" {
+                if name.as_ref() == "p:presentation" || name.as_ref() == "presentation" {
                     depth += 1;
                 }
             }
             Ok(Event::End(ref e)) => {
                 let name = e.name();
-                if name.as_ref() == b"p:presentation" || name.as_ref() == b"presentation" {
+                if name.as_ref() == "p:presentation" || name.as_ref() == "presentation" {
                     depth -= 1;
                 }
             }
             Ok(Event::Text(ref e)) if depth > 0 => {
-                if let Ok(t) = e.unescape() {
+                // quick-xml 0.43: BytesText derefs to &str, so as_ref() yields &str directly
+                if let Ok(t) = quick_xml::escape::unescape(e.as_ref()) {
                     let trimmed = t.trim();
                     if !trimmed.is_empty() {
                         return Some(trimmed.to_string());

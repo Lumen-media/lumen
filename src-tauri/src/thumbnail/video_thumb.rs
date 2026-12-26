@@ -16,11 +16,11 @@ use std::path::Path;
 use openh264::decoder::{Decoder, DecoderConfig};
 use openh264::formats::YUVSource;
 use openh264::OpenH264API;
-use symphonia::core::codecs::CODEC_TYPE_NULL;
+use symphonia::core::codecs::CodecParameters;
 use symphonia::core::formats::FormatOptions;
 use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
-use symphonia::core::probe::Hint;
+use symphonia::core::formats::probe::Hint;
 
 /// Generates a square-bounded JPEG thumbnail of the first decodable frame.
 ///
@@ -86,21 +86,24 @@ fn generate_impl(
     }
 
     let probed = symphonia::default::get_probe()
-        .format(
+        .probe(
             &hint,
             mss,
-            &FormatOptions::default(),
-            &MetadataOptions::default(),
+            FormatOptions::default(),
+            MetadataOptions::default(),
         )
         .map_err(|e| format!("probe error: {e}"))?;
 
-    let mut format = probed.format;
+    let mut format = probed;
 
     let track = format
         .tracks()
         .iter()
         .find(|t| {
-            t.codec_params.codec != CODEC_TYPE_NULL && t.codec_params.sample_rate.is_none()
+            t.codec_params
+                .as_ref()
+                .map(|cp| matches!(cp, CodecParameters::Video(_)))
+                .unwrap_or(false)
         })
         .ok_or_else(|| "no video track found".to_string())?;
 
@@ -108,9 +111,18 @@ fn generate_impl(
 
     let sps_pps = track
         .codec_params
-        .extra_data
         .as_ref()
-        .map(|d| parse_avcc_extra(d))
+        .and_then(|cp| match cp {
+            CodecParameters::Video(v) => Some(&v.extra_data),
+            _ => None,
+        })
+        .map(|extra| {
+            let mut bytes = Vec::new();
+            for ed in extra {
+                bytes.extend_from_slice(&ed.data);
+            }
+            parse_avcc_extra(&bytes)
+        })
         .unwrap_or_default();
 
     let api = OpenH264API::from_source();
@@ -129,11 +141,11 @@ fn generate_impl(
         attempts += 1;
 
         let packet = match format.next_packet() {
-            Ok(p) => p,
-            Err(_) => return Err("no decodable video frame found".into()),
+            Ok(Some(p)) => p,
+            Ok(None) | Err(_) => return Err("no decodable video frame found".into()),
         };
 
-        if packet.track_id() != track_id {
+        if packet.track_id != track_id {
             continue;
         }
 
