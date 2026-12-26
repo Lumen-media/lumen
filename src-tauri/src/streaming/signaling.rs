@@ -170,7 +170,7 @@ pub async fn subscribe_stream(
                     }
                 });
 
-                let _ = sender_clone.send(Message::Text(payload.to_string()));
+                let _ = sender_clone.send(Message::Text(payload.to_string().into()));
             })
         }));
     }
@@ -296,7 +296,7 @@ pub async fn subscribe_stream(
         "stream_type": stream_type.label(),
         "sdp": offer.sdp,
     });
-    let _ = sender.send(Message::Text(payload.to_string()));
+    let _ = sender.send(Message::Text(payload.to_string().into()));
 
     Ok(())
 }
@@ -448,7 +448,7 @@ pub async fn handle_mobile_offer(
                     }
                 });
 
-                let _ = sender_clone.send(Message::Text(payload.to_string()));
+                let _ = sender_clone.send(Message::Text(payload.to_string().into()));
             })
         }));
     }
@@ -646,7 +646,7 @@ pub async fn handle_mobile_offer(
         "event": "mobile_answer",
         "sdp": answer.sdp,
     });
-    let _ = sender.send(Message::Text(payload.to_string()));
+    let _ = sender.send(Message::Text(payload.to_string().into()));
 
     Ok(())
 }

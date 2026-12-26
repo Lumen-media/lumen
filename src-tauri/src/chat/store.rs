@@ -871,7 +871,7 @@ pub fn broadcast_chat_message(
             "reply_to": message.reply_to,
         }
     }))
-    .map(Message::Text)
+    .map(|s| Message::Text(s.into()))
     .map_err(|e| e.to_string())?;
 
     let sessions = state.sessions.lock().map_err(|e| e.to_string())?;
@@ -902,7 +902,7 @@ pub fn broadcast_chat_config(
         "event": "chat_config_changed",
         "enabled": config.enabled,
     }))
-    .map(Message::Text)
+    .map(|s| Message::Text(s.into()))
     .map_err(|e| e.to_string())?;
 
     let sessions = state.sessions.lock().map_err(|e| e.to_string())?;
@@ -942,7 +942,7 @@ pub fn broadcast_chat_reaction(
         "sender_id": sender_id,
         "reaction": reaction,
     }))
-    .map(Message::Text)
+    .map(|s| Message::Text(s.into()))
     .map_err(|e| e.to_string())?;
 
     let sessions = state.sessions.lock().map_err(|e| e.to_string())?;
@@ -977,7 +977,7 @@ pub fn broadcast_chat_typing(
         "sender_name": sender_name,
         "is_typing": is_typing,
     }))
-    .map(Message::Text)
+    .map(|s| Message::Text(s.into()))
     .map_err(|e| e.to_string())?;
 
     let sessions = state.sessions.lock().map_err(|e| e.to_string())?;
@@ -1005,7 +1005,7 @@ pub fn broadcast_chat_delete(state: &DeviceState, message_id: u64) -> Result<(),
         "event": "chat_deleted",
         "message_id": message_id,
     }))
-    .map(Message::Text)
+    .map(|s| Message::Text(s.into()))
     .map_err(|e| e.to_string())?;
 
     let sessions = state.sessions.lock().map_err(|e| e.to_string())?;
@@ -1036,7 +1036,7 @@ pub fn send_chat_history(
         "event": "chat_history",
         "messages": messages,
     }))
-    .map(Message::Text)
+    .map(|s| Message::Text(s.into()))
     .map_err(|e| e.to_string())?;
 
     let _ = sender.send(payload);
@@ -1057,7 +1057,7 @@ pub fn send_chat_error(
         "event": "chat_error",
         "reason": reason,
     }))
-    .map(Message::Text)
+    .map(|s| Message::Text(s.into()))
     .map_err(|e| e.to_string())?;
 
     let _ = sender.send(payload);

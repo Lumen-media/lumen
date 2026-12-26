@@ -1312,7 +1312,7 @@ fn delete_device_from_db(device_id: &str) -> Result<(), String> {
 /// Serializes a payload into a WebSocket text message.
 fn json_message<T: Serialize>(payload: &T) -> Result<Message, String> {
     serde_json::to_string(payload)
-        .map(Message::Text)
+        .map(|s| Message::Text(s.into()))
         .map_err(|e| e.to_string())
 }
 

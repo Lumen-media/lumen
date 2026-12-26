@@ -25,11 +25,11 @@ tauri-plugin-opener = "2"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 tokio = { version = "1.55.0", features = ["full"] }
-tokio-tungstenite = "0.23.1"
+tokio-tungstenite = "0.30"
 futures-util = "0.3.34"
 uuid = { version = "1", features = ["v4"] }
-local-ip-address = "0.6"
-rusqlite = { version = "0.31", features = ["bundled"] }
+local-ip-address = "0.6.15"
+rusqlite = { version = "0.37", features = ["bundled"] }
 tauri-plugin-notification = "2"
 tauri-plugin-websocket = "2"
 tauri-plugin-deep-link = "2"
@@ -38,14 +38,14 @@ tauri-plugin-log = "2"
 log = "0.4.35"
 tauri-plugin-fs = "2"
 tauri-plugin-shell = "2"
-tauri-plugin-sql = { version = "2", features = ["sqlite"] }
+tauri-plugin-sql = { version = "2.7.0", features = ["sqlite"] }
 tauri-plugin-store = "2"
 tauri-plugin-updater = "2"
 font-loader = "0.11"
 tauri-plugin-os = "2"
 reqwest = { version = "0.13", features = ["json", "multipart", "form", "stream", "blocking"] }
 bytes = "1.12.2"
-base64 = "0.22"
+base64 = "0.23.1"
 url = "2.5.9"
 sysinfo = "0.33"
 webrtc = "0.11"
@@ -54,9 +54,9 @@ openh264 = "0.9"
 screenshots = "0.8.10"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "gif", "rayon"] }
 jpeg-decoder = "0.3"
-symphonia = { version = "0.5", default-features = false, features = ["mp3", "aac", "isomp4", "opt-simd"] }
+symphonia = { version = "0.6", default-features = false, features = ["mp3", "aac", "isomp4", "opt-simd"] }
 blake3 = "1.8.9"
-quick-xml = "0.36"
+quick-xml = "0.43"
 rayon = "1.12.0"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 naga = { version = "30.0.1", features = ["wgsl-in", "glsl-out"] }
@@ -70,7 +70,7 @@ windows = { version = "0.101.0", features = [
 ] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-md5 = "0.7"
+md5 = "0.8"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-global-shortcut = "2"
