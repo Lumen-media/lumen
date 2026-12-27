@@ -146,8 +146,8 @@ function RouteComponent() {
         handleSelectSlide(selectedSlideIndex === null ? 0 : Math.max(selectedSlideIndex - 1, 0)),
     },
     {
-      'editor.next-slide': { enabled: Boolean(lyricData) && !presentationActive },
-      'editor.prev-slide': { enabled: Boolean(lyricData) && !presentationActive },
+      'editor.next-slide': { enabled: Boolean(lyricData) && !presentationActive, requireReset: false },
+      'editor.prev-slide': { enabled: Boolean(lyricData) && !presentationActive, requireReset: false },
     }
   );
 
