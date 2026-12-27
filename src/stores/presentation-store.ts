@@ -1,5 +1,6 @@
 import { emit, listen } from '@tauri-apps/api/event';
 import { create } from 'zustand';
+import { historyService } from '@/services/history-service';
 
 export interface PresentationSlide {
   index: number;
@@ -142,12 +143,32 @@ export const usePresentationStore = create<PresentationStore>((set, get) => {
         fileName,
         initialSlide: options?.initialSlide ?? 0,
       });
+
+      // Record in history
+      void historyService.recordHistory({
+        mediaType: 'presentation',
+        title: fileName,
+        filePath,
+        slideIndex: options?.initialSlide ?? 0,
+        totalSlides: 0,
+      });
     },
 
     setSlide: (index: number) => {
-      const { totalSlides } = get();
+      const { filePath, totalSlides } = get();
       const clamped = Math.max(0, Math.min(index, totalSlides - 1));
       emitToMedia('presentation:set-slide', { index: clamped });
+
+      // Update history with slide change
+      if (filePath) {
+        void historyService.recordHistory({
+          mediaType: 'presentation',
+          title: get().fileName ?? filePath,
+          filePath,
+          slideIndex: clamped,
+          totalSlides: totalSlides || undefined,
+        });
+      }
     },
 
     nextSlide: () => {

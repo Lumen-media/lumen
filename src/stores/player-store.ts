@@ -9,6 +9,7 @@ import { useModuleStore } from '@/modules/store';
 import { getSetting, saveSetting } from '@/services/db';
 import { mediaDbService } from '@/services/media-db-service';
 import { remoteSyncService } from '@/services/remote-sync-service';
+import { historyService } from '@/services/history-service';
 import { urlMediaService } from '@/services/url-media-service';
 import { useDownloadStore } from '@/stores/download-store';
 import { usePresentationStore } from '@/stores/presentation-store';
@@ -814,6 +815,18 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     saveSetting('last_media_type', isVideo ? 'video' : 'audio').catch(() => {});
     saveSetting('last_time', '0').catch(() => {});
     void broadcastPlayerSync(get, 'load_url');
+
+    // Record in history
+    // Business rule: themes are explicitly excluded from history tracking
+    const mediaType: 'video' | 'audio' = isVideo ? 'video' : 'audio';
+    void historyService.recordHistory({
+      mediaType,
+      title: get().localTitle || getFileName(source),
+      artist: get().localArtist || undefined,
+      duration: get().localDuration || undefined,
+      filePath: source,
+      playedFor: 0,
+    });
   },
 
   presentLyric: async (filePath: string, startIndex = 0) => {
@@ -837,6 +850,14 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     await win.show();
     await win.setFullscreen(true);
     set({ isScreenOpen: true });
+
+    // Record in history
+    void historyService.recordHistory({
+      mediaType: 'lyrics',
+      title: getFileName(filePath),
+      filePath,
+      slideIndex: startIndex,
+    });
   },
 
   presentImage: async (filePath: string) => {
@@ -849,6 +870,13 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     await win.show();
     await win.setFullscreen(true);
     set({ isScreenOpen: true });
+
+    // Record in history
+    void historyService.recordHistory({
+      mediaType: 'image',
+      title: getFileName(filePath),
+      filePath,
+    });
   },
 
   restoreLastMedia: async () => {
@@ -887,12 +915,16 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
   },
 }));
 
-function nowUnixSeconds() {
-  return Math.floor(Date.now() / 1000);
-}
-
 function nowUnixMillis() {
   return Date.now();
+}
+
+function getFileName(path: string): string {
+  return path.split(/[\\/]/).pop() ?? path;
+}
+
+function nowUnixSeconds() {
+  return Math.floor(Date.now() / 1000);
 }
 
 /**

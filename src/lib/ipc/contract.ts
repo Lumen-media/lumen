@@ -72,6 +72,78 @@ import type {
 } from '@/services/types';
 import type { UrlMediaMetadata } from '@/services/url-media-service';
 
+/* ── Media History ─────────────────────────────────────────────────────────── */
+
+export interface HistoryEntryInput {
+  mediaType: string;
+  title: string;
+  artist?: string | null;
+  duration?: number | null;
+  filePath?: string | null;
+  originalUrl?: string | null;
+  slideIndex?: number | null;
+  totalSlides?: number | null;
+  playedFor?: number | null;
+}
+
+export interface HistoryRecordResult {
+  id: string;
+  inserted: boolean;
+  playCount: number;
+}
+
+export interface HistoryEntry {
+  id: string;
+  media_type: string;
+  title: string;
+  artist?: string | null;
+  duration?: number | null;
+  file_path?: string | null;
+  original_url?: string | null;
+  slide_index?: number | null;
+  total_slides?: number | null;
+  played_for: number;
+  play_count: number;
+  first_played_at: number;
+  last_played_at: number;
+}
+
+export interface HistoryFilters {
+  mediaTypes?: string[] | null;
+  dateFrom?: number | null;
+  dateTo?: number | null;
+  query?: string | null;
+  sort?: string | null;
+}
+
+export interface HistoryPatch {
+  playedFor?: number | null;
+  slideIndex?: number | null;
+  totalSlides?: number | null;
+  title?: string | null;
+  artist?: string | null;
+  duration?: number | null;
+}
+
+export interface HistoryStats {
+  totalEntries: number;
+  byType: TypeStats[];
+  totalPlayCount: number;
+  totalPlayedFor: number;
+  oldestEntry?: number | null;
+  newestEntry?: number | null;
+}
+
+export interface TypeStats {
+  mediaType: string;
+  count: number;
+}
+
+export interface HistoryBounds {
+  oldest: number;
+  newest: number;
+}
+
 /** Argument bag for commands that take no parameters. */
 export type NoArgs = Record<string, never>;
 
@@ -565,6 +637,41 @@ export interface CommandMap {
   get_download_status: { args: { downloadId: string }; result: RawDownloadStatus | null };
   install_cookies_file: { args: { sourcePath: string }; result: string };
   validate_cookies: { args: NoArgs; result: CookieValidation };
+
+  /* ── Media History ─────────────────────────────────────────────────────────── */
+
+  /** Record media presentation in history (upsert). */
+  history_record: {
+    args: HistoryEntryInput;
+    result: HistoryRecordResult;
+  };
+
+  /** Search history entries with filters. */
+  history_search: {
+    args: HistoryFilters;
+    result: HistoryEntry[];
+  };
+
+  /** Partial update of a history entry. */
+  history_update: {
+    args: { id: string; patch: HistoryPatch };
+    result: undefined;
+  };
+
+  /** Delete a single history entry. */
+  history_delete: { args: { id: string }; result: undefined };
+
+  /** Delete all history entries. */
+  history_clear: { args: NoArgs; result: undefined };
+
+  /** Purge entries older than threshold (ms). */
+  history_purge: { args: { olderThanMs: number }; result: number };
+
+  /** Aggregate statistics by media type. */
+  history_stats: { args: NoArgs; result: HistoryStats };
+
+  /** Get min/max last_played_at bounds. */
+  history_bounds: { args: NoArgs; result: HistoryBounds };
 }
 
 /** Every command name the typed layer knows about. */

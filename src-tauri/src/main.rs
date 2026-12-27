@@ -21,6 +21,7 @@ mod paths;
 mod presentation;
 mod profiles;
 mod queue;
+mod history;
 mod remote;
 mod streaming;
 mod thumbnail;
@@ -588,6 +589,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             app.manage(queue_store);
             let media_store = media::initialize_media_store()?;
             app.manage(media_store);
+            let history_store = history::initialize_history_store()?;
+            app.manage(history_store);
 
             let resync_handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
@@ -870,6 +873,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             profiles::profile_list,
             profiles::profile_save,
             profiles::profile_delete,
+            history::history_record,
+            history::history_search,
+            history::history_update,
+            history::history_delete,
+            history::history_clear,
+            history::history_purge,
+            history::history_stats,
+            history::history_bounds,
             download::check_dependencies,
             download::download_dependencies,
             download::list_dependencies,
