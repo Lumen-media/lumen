@@ -361,10 +361,10 @@ function MediaWindowComponent() {
       },
     },
     {
-      'media.next-slide': { enabled: Boolean(presentationPath) },
-      'media.prev-slide': { enabled: Boolean(presentationPath) },
-      'media.first-slide': { enabled: Boolean(presentationPath) },
-      'media.last-slide': { enabled: Boolean(presentationPath) },
+      'media.next-slide': { enabled: Boolean(presentationPath), requireReset: false },
+      'media.prev-slide': { enabled: Boolean(presentationPath), requireReset: false },
+      'media.first-slide': { enabled: Boolean(presentationPath), requireReset: false },
+      'media.last-slide': { enabled: Boolean(presentationPath), requireReset: false },
     }
   );
 
