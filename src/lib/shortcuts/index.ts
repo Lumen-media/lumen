@@ -1,6 +1,6 @@
 export { SHORTCUTS } from './default-shortcuts';
 export type { ShortcutDefinition, ShortcutScope } from './types';
-export { useScopedShortcuts } from './useScopedShortcuts';
+export type { ScopedShortcutActions, ScopedShortcutOptions } from './useScopedShortcuts';
 export {
   formatShortcutForDisplay,
   hotkeyDisplayTokens,
@@ -8,3 +8,5 @@ export {
   menuShortcut,
   shortcutAction,
 } from './utils';
+export { useScopedShortcuts } from './useScopedShortcuts';
+export { hotkeyToString } from './types';

@@ -1,4 +1,4 @@
-import type { Hotkey } from '@tanstack/react-hotkeys';
+import type { Hotkey, HotkeySequence } from '@tanstack/hotkeys';
 
 declare module '@tanstack/hotkeys' {
   interface HotkeyMeta {
@@ -26,4 +26,17 @@ export interface ShortcutDefinition {
   scope: ShortcutScope;
   enabled?: boolean | ((gates: ShortcutGate) => boolean);
   action?: () => void;
+}
+
+/** Converts a Hotkey to a display string */
+export function hotkeyToString(hotkey: Hotkey): string {
+  if (isHotkeySequence(hotkey)) {
+    // It's a sequence, join with space
+    return hotkey.join(' ');
+  }
+  return hotkey as string;
+}
+
+function isHotkeySequence(hotkey: Hotkey): hotkey is HotkeySequence {
+  return Array.isArray(hotkey);
 }

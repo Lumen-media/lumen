@@ -9,36 +9,20 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './app/__root'
-import { Route as SplashRouteImport } from './app/splash'
-import { Route as SpikeBackgroundsRouteImport } from './app/spike-backgrounds'
-import { Route as ModuleSurfaceWindowRouteImport } from './app/module-surface-window'
-import { Route as ModuleOverlayWindowRouteImport } from './app/module-overlay-window'
-import { Route as MediaWindowRouteImport } from './app/media-window'
 import { Route as LayoutRouteImport } from './app/_layout'
+import { Route as MediaWindowRouteImport } from './app/media-window'
+import { Route as ModuleOverlayWindowRouteImport } from './app/module-overlay-window'
+import { Route as ModuleSurfaceWindowRouteImport } from './app/module-surface-window'
+import { Route as SpikeBackgroundsRouteImport } from './app/spike-backgrounds'
+import { Route as SplashRouteImport } from './app/splash'
 import { Route as LayoutIndexRouteImport } from './app/_layout/index'
-import { Route as LayoutSettingsRouteImport } from './app/_layout/settings'
-import { Route as LayoutPresentationRouteImport } from './app/_layout/presentation'
-import { Route as LayoutLiveRouteImport } from './app/_layout/live'
 import { Route as LayoutEditRouteImport } from './app/_layout/edit'
+import { Route as LayoutLiveRouteImport } from './app/_layout/live'
+import { Route as LayoutPresentationRouteImport } from './app/_layout/presentation'
+import { Route as LayoutSettingsRouteImport } from './app/_layout/settings'
 
-const SplashRoute = SplashRouteImport.update({
-  id: '/splash',
-  path: '/splash',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SpikeBackgroundsRoute = SpikeBackgroundsRouteImport.update({
-  id: '/spike-backgrounds',
-  path: '/spike-backgrounds',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ModuleSurfaceWindowRoute = ModuleSurfaceWindowRouteImport.update({
-  id: '/module-surface-window',
-  path: '/module-surface-window',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ModuleOverlayWindowRoute = ModuleOverlayWindowRouteImport.update({
-  id: '/module-overlay-window',
-  path: '/module-overlay-window',
+const LayoutRoute = LayoutRouteImport.update({
+  id: '/_layout',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MediaWindowRoute = MediaWindowRouteImport.update({
@@ -46,8 +30,24 @@ const MediaWindowRoute = MediaWindowRouteImport.update({
   path: '/media-window',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LayoutRoute = LayoutRouteImport.update({
-  id: '/_layout',
+const ModuleOverlayWindowRoute = ModuleOverlayWindowRouteImport.update({
+  id: '/module-overlay-window',
+  path: '/module-overlay-window',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModuleSurfaceWindowRoute = ModuleSurfaceWindowRouteImport.update({
+  id: '/module-surface-window',
+  path: '/module-surface-window',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpikeBackgroundsRoute = SpikeBackgroundsRouteImport.update({
+  id: '/spike-backgrounds',
+  path: '/spike-backgrounds',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SplashRoute = SplashRouteImport.update({
+  id: '/splash',
+  path: '/splash',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LayoutIndexRoute = LayoutIndexRouteImport.update({
@@ -55,14 +55,9 @@ const LayoutIndexRoute = LayoutIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LayoutRoute,
 } as any)
-const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => LayoutRoute,
-} as any)
-const LayoutPresentationRoute = LayoutPresentationRouteImport.update({
-  id: '/presentation',
-  path: '/presentation',
+const LayoutEditRoute = LayoutEditRouteImport.update({
+  id: '/edit',
+  path: '/edit',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutLiveRoute = LayoutLiveRouteImport.update({
@@ -70,9 +65,14 @@ const LayoutLiveRoute = LayoutLiveRouteImport.update({
   path: '/live',
   getParentRoute: () => LayoutRoute,
 } as any)
-const LayoutEditRoute = LayoutEditRouteImport.update({
-  id: '/edit',
-  path: '/edit',
+const LayoutPresentationRoute = LayoutPresentationRouteImport.update({
+  id: '/presentation',
+  path: '/presentation',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => LayoutRoute,
 } as any)
 
@@ -165,32 +165,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/splash': {
-      id: '/splash'
-      path: '/splash'
-      fullPath: '/splash'
-      preLoaderRoute: typeof SplashRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/spike-backgrounds': {
-      id: '/spike-backgrounds'
-      path: '/spike-backgrounds'
-      fullPath: '/spike-backgrounds'
-      preLoaderRoute: typeof SpikeBackgroundsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/module-surface-window': {
-      id: '/module-surface-window'
-      path: '/module-surface-window'
-      fullPath: '/module-surface-window'
-      preLoaderRoute: typeof ModuleSurfaceWindowRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/module-overlay-window': {
-      id: '/module-overlay-window'
-      path: '/module-overlay-window'
-      fullPath: '/module-overlay-window'
-      preLoaderRoute: typeof ModuleOverlayWindowRouteImport
+    '/_layout': {
+      id: '/_layout'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof LayoutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/media-window': {
@@ -200,11 +179,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MediaWindowRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_layout': {
-      id: '/_layout'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof LayoutRouteImport
+    '/module-overlay-window': {
+      id: '/module-overlay-window'
+      path: '/module-overlay-window'
+      fullPath: '/module-overlay-window'
+      preLoaderRoute: typeof ModuleOverlayWindowRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/module-surface-window': {
+      id: '/module-surface-window'
+      path: '/module-surface-window'
+      fullPath: '/module-surface-window'
+      preLoaderRoute: typeof ModuleSurfaceWindowRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/spike-backgrounds': {
+      id: '/spike-backgrounds'
+      path: '/spike-backgrounds'
+      fullPath: '/spike-backgrounds'
+      preLoaderRoute: typeof SpikeBackgroundsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/splash': {
+      id: '/splash'
+      path: '/splash'
+      fullPath: '/splash'
+      preLoaderRoute: typeof SplashRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_layout/': {
@@ -214,18 +214,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutIndexRouteImport
       parentRoute: typeof LayoutRoute
     }
-    '/_layout/settings': {
-      id: '/_layout/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof LayoutSettingsRouteImport
-      parentRoute: typeof LayoutRoute
-    }
-    '/_layout/presentation': {
-      id: '/_layout/presentation'
-      path: '/presentation'
-      fullPath: '/presentation'
-      preLoaderRoute: typeof LayoutPresentationRouteImport
+    '/_layout/edit': {
+      id: '/_layout/edit'
+      path: '/edit'
+      fullPath: '/edit'
+      preLoaderRoute: typeof LayoutEditRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/live': {
@@ -235,11 +228,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutLiveRouteImport
       parentRoute: typeof LayoutRoute
     }
-    '/_layout/edit': {
-      id: '/_layout/edit'
-      path: '/edit'
-      fullPath: '/edit'
-      preLoaderRoute: typeof LayoutEditRouteImport
+    '/_layout/presentation': {
+      id: '/_layout/presentation'
+      path: '/presentation'
+      fullPath: '/presentation'
+      preLoaderRoute: typeof LayoutPresentationRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/settings': {
+      id: '/_layout/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof LayoutSettingsRouteImport
       parentRoute: typeof LayoutRoute
     }
   }

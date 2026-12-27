@@ -11,7 +11,13 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { useTranslation } from '@/lib/i18n';
-import { hotkeyDisplayTokens, isMacPlatform, SHORTCUTS } from '@/lib/shortcuts';
+import {
+  hotkeyDisplayTokens,
+  hotkeyToString,
+  isMacPlatform,
+  SHORTCUTS,
+} from '@/lib/shortcuts';
+import type { ShortcutDefinition } from '@/lib/shortcuts/types';
 import { useShortcutsSheetStore } from '@/stores/shortcuts-sheet-store';
 
 function ShortcutKeys({ keys }: { keys: string[] }) {
@@ -58,10 +64,12 @@ export function ShortcutsSheet() {
 
   const groups = useMemo(() => {
     const map = new Map<string, Array<{ id: string; name: string; keys: string[] }>>();
-    for (const def of SHORTCUTS) {
+    for (const def of SHORTCUTS as ShortcutDefinition[]) {
       if (def.keys.length === 0 || def.enabled === false) continue;
       const list = map.get(def.group) ?? [];
-      list.push({ id: def.id, name: def.name, keys: def.keys });
+      // Convert Hotkey[] to string[]
+      const displayKeys = def.keys.map((hk) => hotkeyToString(hk));
+      list.push({ id: def.id, name: def.name, keys: displayKeys });
       map.set(def.group, list);
     }
     return [...map.entries()];
