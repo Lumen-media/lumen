@@ -7,7 +7,6 @@ use openh264::encoder::{
 };
 use openh264::formats::{RgbSliceU8, YUVBuffer};
 use serde_json::json;
-use screenshots::Screen;
 use tauri::{AppHandle, Emitter, Manager, async_runtime};
 use tokio::sync::Mutex;
 use tokio::time::MissedTickBehavior;
@@ -156,8 +155,14 @@ fn create_encoder() -> Result<Encoder, String> {
 
 fn capture_preview_rgb(app: &AppHandle) -> Result<(Vec<u8>, serde_json::Value), String> {
     let (anchor_x, anchor_y, monitor_label) = capture_anchor(app);
-    let screen = Screen::from_point(anchor_x, anchor_y).map_err(|error| error.to_string())?;
-    let image = screen.capture().map_err(|error| error.to_string())?;
+
+    let (x, y) = (anchor_x as i32, anchor_y as i32);
+
+    let monitor = xcap::Monitor::from_point(x, y)
+        .map_err(|error| error.to_string())?;
+
+    let name = monitor.name().map_err(|error| error.to_string())?;
+    let image = monitor.capture_image().map_err(|error| error.to_string())?;
 
     let src_width = image.width() as usize;
     let src_height = image.height() as usize;
@@ -176,7 +181,7 @@ fn capture_preview_rgb(app: &AppHandle) -> Result<(Vec<u8>, serde_json::Value), 
         json!({
             "anchor_x": anchor_x,
             "anchor_y": anchor_y,
-            "monitor": monitor_label,
+            "monitor": name,
             "source_size": format!("{}x{}", src_width, src_height),
         }),
     ))

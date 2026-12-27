@@ -411,9 +411,7 @@ struct SystemHardwareInfo {
 
 #[tauri::command]
 fn get_system_info() -> SystemHardwareInfo {
-    use sysinfo::System;
-
-    let mut sys = System::new();
+    let mut sys = sysinfo::System::new().expect("Failed to initialize system info");
     sys.refresh_memory();
 
     let total_memory_gb = sys.total_memory() as f64 / 1024.0 / 1024.0 / 1024.0;

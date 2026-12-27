@@ -358,8 +358,9 @@ Atualizar todas as dependências JavaScript e Rust do projeto para as versões m
 
 ## 13. FASE 9 — Rust: Migração de crate deprecado
 
-### Task 9.1 — screenshots (deprecado) → xcap
+### Task 9.1 — screenshots (deprecado) → xcap ✅ CONCLUÍDA
 - **Risco:** alto | **Execução:** 1× `coder` | **Review:** 1× `reviewer`
+- **Status:** concluído em PR 4, commit `xcap-migration`
 - **Regras:** reescrever as chamadas de captura de tela para `xcap` (sucessor oficial indicado pelo próprio crate); manter mesma saída (imagens para preview/capture).
 - **Critérios:** captura de tela/monitor funciona em Windows (e Linux se aplicável), mesma qualidade/performance.
 
@@ -378,11 +379,11 @@ Atualizar todas as dependências JavaScript e Rust do projeto para as versões m
 | 6 | Rust 0.x minors | 6 | médio |
 | 7 | Rust alto (sysinfo, naga, tauri+plugins) | 3 | alto |
 | 8 | Rust crítico (axum, webrtc, zip) | 3 | crítico |
-| 9 | screenshots → xcap | 1 | alto |
+| 9 | screenshots → xcap ✅ | 1 | alto |
 | **Total** | | **42** | |
 
 **Aprovação por fase** (marcar antes de executar):
-- [x] FASE 0 · [x] FASE 1 · [x] FASE 2 · [ ] FASE 3 · [ ] FASE 4 · [x] FASE 5 (parcial: 5.1–5.4, 5.8 ✅) · [x] FASE 6 · [ ] FASE 7 · [ ] FASE 8 · [ ] FASE 9
+- [x] FASE 0 · [x] FASE 1 · [x] FASE 2 · [ ] FASE 3 · [ ] FASE 4 · [x] FASE 5 (parcial: 5.1–5.4, 5.8 ✅) · [x] FASE 6 · [ ] FASE 7 · [ ] FASE 8 · [x] FASE 9 · [ ] FASE 10
 
 ### Estratégia de PRs (decidida)
 

@@ -19,10 +19,9 @@ jobs:
       - name: Checkout source repository
         uses: actions/checkout@v4
 
-      # Pinned to 1.99.1 on purpose: Rust 1.100 made the never-type fallback
-      # edition-independent, which breaks `screenshots 0.8.10` (its `dbus`
-      # `method_call(..)?` calls infer `!` on Linux). The crate is deprecated in
-      # favour of `xcap` and has no fixed release, so bump this once we migrate.
+      # Pinned to 1.99.1 on purpose: Rust 1.100 introduced never-type fallback that
+      # requires edition-specific handling. The `screenshots` crate (migrated to `xcap`)
+      # is not affected; the crate is deprecated in favour of `xcap` which we now use.
       - name: Install Rust (1.99.1)
         uses: dtolnay/rust-toolchain@1.99.1
 
