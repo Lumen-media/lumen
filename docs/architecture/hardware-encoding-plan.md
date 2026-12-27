@@ -60,7 +60,7 @@ desktop_producer ─capture + resize▶ RGB ─▶ H264Encoder trait ─▶ Anne
 
 ### Desktop Producer
 
-New pipeline for `preview`/`main`, reusing the `app_preview_producer` capture pattern (`screenshots` crate + nearest-neighbor resize):
+New pipeline for `preview`/`main`, reusing the `app_preview_producer` capture pattern (`xcap` crate + nearest-neighbor resize):
 
 - `main_fps` (1/15/24/30/60) and `main_resolution` (720p/1080p/1440p/4K) drive capture rate and target size.
 - On-demand: runs only while `main_peers` / `preview_peers` are non-empty.
