@@ -1,5 +1,5 @@
-import { historyService } from '@/services/history-service';
 import { getSetting, saveSetting } from '@/services/db';
+import { historyService } from '@/services/history-service';
 
 /** Default retention: 60 days */
 export const DEFAULT_RETENTION_DAYS = 60;
@@ -19,6 +19,7 @@ const RETENTION_SETTING_KEY = 'history_retention_days';
 /** Get the current retention setting (null = off) */
 export async function getRetentionDays(): Promise<number | null> {
   const stored = await getSetting(RETENTION_SETTING_KEY);
+  if (stored === 'null') return null;
   if (!stored) return DEFAULT_RETENTION_DAYS;
   const parsed = Number(stored);
   return Number.isNaN(parsed) ? DEFAULT_RETENTION_DAYS : parsed;
