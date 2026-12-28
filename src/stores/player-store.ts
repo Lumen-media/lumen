@@ -7,9 +7,9 @@ import { ensureMediaWindow, getMediaWindow } from '@/lib/present-window';
 import { createStreamSocket } from '@/lib/stream-socket';
 import { useModuleStore } from '@/modules/store';
 import { getSetting, saveSetting } from '@/services/db';
+import { historyService } from '@/services/history-service';
 import { mediaDbService } from '@/services/media-db-service';
 import { remoteSyncService } from '@/services/remote-sync-service';
-import { historyService } from '@/services/history-service';
 import { urlMediaService } from '@/services/url-media-service';
 import { useDownloadStore } from '@/stores/download-store';
 import { usePresentationStore } from '@/stores/presentation-store';
@@ -67,6 +67,8 @@ interface PlayerStore {
 
 let volumeCommitTimeout: ReturnType<typeof setTimeout> | null = null;
 let seekCommitTimeout: ReturnType<typeof setTimeout> | null = null;
+let mediaHistoryRecord: { path: string; id: Promise<string | null> } | null = null;
+let lyricHistoryRecord: { path: string; id: Promise<string | null> } | null = null;
 let pendingMute = false;
 let pendingPlayPause = false;
 const SOCKET_COMMIT_DEBOUNCE_MS = 150;
@@ -249,6 +251,18 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
                   .getState()
                   .updateMetadata(filePath, { duration })
                   .catch(() => {});
+
+                if (mediaHistoryRecord?.path === filePath) {
+                  void mediaHistoryRecord.id
+                    .then((id) => {
+                      if (id) {
+                        return historyService.updateHistory(id, {
+                          duration: Math.round(duration),
+                        });
+                      }
+                    })
+                    .catch(() => {});
+                }
               }
             }
           }
@@ -276,6 +290,19 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
             .getState()
             .updateMetadata(metaFilePath, { title, artist })
             .catch(() => {});
+
+          if (mediaHistoryRecord?.path === metaFilePath) {
+            void mediaHistoryRecord.id
+              .then((id) => {
+                if (id) {
+                  return historyService.updateHistory(id, {
+                    title: title || undefined,
+                    artist: artist || undefined,
+                  });
+                }
+              })
+              .catch(() => {});
+          }
         }
 
         void broadcastPlayerSync(get, 'metadata');
@@ -407,6 +434,20 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
         currentLyricSlideIndex: event.payload.slideIndex,
         currentLyricTotalSlides: event.payload.totalSlides,
       });
+
+      if (lyricHistoryRecord?.path === event.payload.filePath) {
+        void lyricHistoryRecord.id
+          .then((id) => {
+            if (id) {
+              return historyService.updateHistory(id, {
+                slideIndex: event.payload.slideIndex,
+                totalSlides: event.payload.totalSlides,
+              });
+            }
+          })
+          .catch(() => {});
+      }
+
       void broadcastPlayerSync(get, 'lyric_slide_changed');
       void broadcastPresentationSync(get);
     });
@@ -823,14 +864,20 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     // Record in history
     // Business rule: themes are explicitly excluded from history tracking
     const mediaType: 'video' | 'audio' = isVideo ? 'video' : 'audio';
-    void historyService.recordHistory({
-      mediaType,
-      title: get().localTitle || getFileName(source),
-      artist: get().localArtist || undefined,
-      duration: get().localDuration || undefined,
-      filePath: source,
-      playedFor: 0,
-    });
+    const isHttpSource = /^https?:\/\//i.test(source);
+    mediaHistoryRecord = {
+      path: source,
+      id: historyService
+        .recordHistory({
+          mediaType,
+          title: getFileName(source),
+          filePath: isHttpSource ? undefined : source,
+          originalUrl: isHttpSource ? source : undefined,
+          playedFor: 0,
+        })
+        .then((result) => result.id)
+        .catch(() => null),
+    };
   },
 
   presentLyric: async (filePath: string, startIndex = 0) => {
@@ -856,12 +903,18 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     set({ isScreenOpen: true });
 
     // Record in history
-    void historyService.recordHistory({
-      mediaType: 'lyrics',
-      title: getFileName(filePath),
-      filePath,
-      slideIndex: startIndex,
-    });
+    lyricHistoryRecord = {
+      path: filePath,
+      id: historyService
+        .recordHistory({
+          mediaType: 'lyrics',
+          title: getFileName(filePath),
+          filePath,
+          slideIndex: startIndex,
+        })
+        .then((result) => result.id)
+        .catch(() => null),
+    };
   },
 
   presentImage: async (filePath: string) => {
@@ -876,11 +929,13 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     set({ isScreenOpen: true });
 
     // Record in history
-    void historyService.recordHistory({
-      mediaType: 'image',
-      title: getFileName(filePath),
-      filePath,
-    });
+    void historyService
+      .recordHistory({
+        mediaType: 'image',
+        title: getFileName(filePath),
+        filePath,
+      })
+      .catch(() => {});
   },
 
   restoreLastMedia: async () => {
