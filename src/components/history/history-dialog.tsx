@@ -92,7 +92,7 @@ export function HistoryDialog() {
       }
     >
       <DialogContent className="flex h-[80vh] max-h-225 w-[calc(100%-2rem)] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:w-[70vw] sm:max-w-[70vw]">
-        <DialogHeader className="shrink-0 px-6 pt-6 pb-4">
+        <DialogHeader className="shrink-0 px-6 pt-4 pb-4">
           <DialogTitle className="flex items-center gap-2">
             <Clock className="size-5 text-primary" />
             {t('mediaHistory.title')}
@@ -100,7 +100,7 @@ export function HistoryDialog() {
         </DialogHeader>
 
         <ResizablePanelGroup orientation="horizontal" className="h-auto min-h-0 flex-1 border-t">
-          <ResizablePanel id="history-filters" defaultSize="36%" minSize={260}>
+          <ResizablePanel id="history-filters" defaultSize="25%" minSize={260}>
             <ScrollArea className="h-full">
               <div className="p-4">
                 <HistoryFilters />
@@ -110,7 +110,7 @@ export function HistoryDialog() {
 
           <ResizableHandle withHandle />
 
-          <ResizablePanel id="history-list" defaultSize="64%">
+          <ResizablePanel id="history-list" defaultSize="75%">
             <ScrollArea className="h-full">
               <div className="p-4">
                 <HistoryList onReplay={handleReplay} />
