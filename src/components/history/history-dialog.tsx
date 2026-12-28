@@ -91,7 +91,7 @@ export function HistoryDialog() {
         v ? useMediaHistoryStore.getState().open() : useMediaHistoryStore.getState().close()
       }
     >
-      <DialogContent className="flex h-[80vh] max-h-[900px] w-[calc(100%-2rem)] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:w-[70vw] sm:max-w-[70vw]">
+      <DialogContent className="flex h-[80vh] max-h-225 w-[calc(100%-2rem)] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:w-[70vw] sm:max-w-[70vw]">
         <DialogHeader className="shrink-0 px-6 pt-6 pb-4">
           <DialogTitle className="flex items-center gap-2">
             <Clock className="size-5 text-primary" />

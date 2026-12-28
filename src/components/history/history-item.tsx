@@ -119,7 +119,7 @@ export function HistoryItem({ entry, onReplay }: HistoryItemProps) {
 
   return (
     <div className="flex items-center gap-3 rounded-md border p-3 transition-colors hover:bg-muted/50">
-      <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
+      <div className="flex h-10 aspect-video shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
         {showThumb && thumbSrc ? (
           <img
             src={thumbSrc}
