@@ -4,6 +4,7 @@ import { format } from 'date-fns';
 import { CalendarIcon } from 'lucide-react';
 import * as React from 'react';
 import type { DateRange, Matcher } from 'react-day-picker';
+import { getDefaultClassNames } from 'react-day-picker';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -88,6 +89,9 @@ export function RangeDatePicker({
           onSelect={handleDateSelect}
           numberOfMonths={numberOfMonths}
           disabled={disabledMatchers.length > 0 ? disabledMatchers : undefined}
+          classNames={{
+            months: cn('flex gap-4 flex-row relative', getDefaultClassNames().months),
+          }}
         />
       </PopoverContent>
     </Popover>

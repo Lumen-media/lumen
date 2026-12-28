@@ -46,14 +46,9 @@ function buildFilters(state: MediaHistoryStore): HistoryFilters {
   };
 }
 
-function defaultDateRange(bounds: HistoryBounds | null): DateRange {
-  const now = new Date();
-  let from = startOfDay(subDays(now, 6));
-  if (bounds && bounds.oldest > 0) {
-    const oldestDay = startOfDay(new Date(bounds.oldest));
-    if (from < oldestDay) from = oldestDay;
-  }
-  return { from, to: now };
+function defaultDateRange(): DateRange {
+  const today = startOfDay(new Date());
+  return { from: subDays(today, 6), to: today };
 }
 
 export const useMediaHistoryStore = create<MediaHistoryStore>((set, get) => ({
@@ -77,7 +72,7 @@ export const useMediaHistoryStore = create<MediaHistoryStore>((set, get) => ({
     } catch (e) {
       console.error('Failed to load history bounds:', e);
     }
-    set({ bounds, dateRange: defaultDateRange(bounds) });
+    set({ bounds, dateRange: defaultDateRange() });
     await get().load();
   },
 

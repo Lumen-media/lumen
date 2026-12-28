@@ -11,18 +11,14 @@ const PRESET_DAYS = [7, 30, 90] as const;
 
 export function HistoryDatePicker() {
   const { t } = useTranslation();
-  const bounds = useMediaHistoryStore((s) => s.bounds);
   const dateRange = useMediaHistoryStore((s) => s.dateRange);
   const setDateRange = useMediaHistoryStore((s) => s.setDateRange);
 
-  const minDate = bounds && bounds.oldest > 0 ? startOfDay(new Date(bounds.oldest)) : undefined;
   const maxDate = endOfDay(new Date());
 
   const applyPreset = (days: number) => {
-    const today = new Date();
-    let from = startOfDay(subDays(today, days - 1));
-    if (minDate && from < minDate) from = minDate;
-    setDateRange({ from, to: today });
+    const today = startOfDay(new Date());
+    setDateRange({ from: subDays(today, days - 1), to: today });
   };
 
   return (
@@ -33,9 +29,8 @@ export function HistoryDatePicker() {
       <RangeDatePicker
         date={dateRange}
         onDateChange={setDateRange}
-        minDate={minDate}
         maxDate={maxDate}
-        numberOfMonths={1}
+        numberOfMonths={2}
         placeholder={t('mediaHistory.selectDateRange')}
       />
       <div className="flex flex-wrap gap-1.5">
