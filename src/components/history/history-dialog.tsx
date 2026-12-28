@@ -91,7 +91,7 @@ export function HistoryDialog() {
         v ? useMediaHistoryStore.getState().open() : useMediaHistoryStore.getState().close()
       }
     >
-      <DialogContent className="w-[calc(100%-2rem)] max-w-[calc(100%-2rem)] gap-0 overflow-hidden p-0 sm:max-w-4xl">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-[calc(100%-2rem)] gap-0 overflow-hidden p-0 sm:w-[70vw] sm:max-w-[70vw]">
         <DialogHeader className="px-6 pt-6 pb-4">
           <DialogTitle className="flex items-center gap-2">
             <Clock className="size-5 text-primary" />
@@ -99,7 +99,7 @@ export function HistoryDialog() {
           </DialogTitle>
         </DialogHeader>
 
-        <ResizablePanelGroup orientation="horizontal" className="h-[min(70vh,640px)] border-t">
+        <ResizablePanelGroup orientation="horizontal" className="h-[min(70vh,720px)] border-t">
           <ResizablePanel id="history-filters" defaultSize="36%" minSize={260}>
             <ScrollArea className="h-full">
               <div className="p-4">
