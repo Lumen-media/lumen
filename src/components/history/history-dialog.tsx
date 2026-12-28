@@ -1,0 +1,133 @@
+'use client';
+
+import { exists } from '@tauri-apps/plugin-fs';
+import { Clock } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { useTranslation } from '@/lib/i18n';
+import type { HistoryEntry } from '@/lib/ipc';
+import { openPresentation } from '@/lib/present-window';
+import { getRetentionDays } from '@/services/history-retention-service';
+import { useMediaHistoryStore } from '@/stores/media-history-store';
+import { usePlayerStore } from '@/stores/player-store';
+import { HistoryFilters } from './history-filters';
+import { HistoryList } from './history-list';
+
+function looksLikeUrl(source: string): boolean {
+  return /^https?:\/\//i.test(source) || source.includes('://');
+}
+
+export function HistoryDialog() {
+  const { t } = useTranslation();
+  const isOpen = useMediaHistoryStore((s) => s.isOpen);
+  const error = useMediaHistoryStore((s) => s.error);
+  const entriesCount = useMediaHistoryStore((s) => s.entries.length);
+  const [retentionDays, setRetentionDays] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    void useMediaHistoryStore.getState().initialize();
+    getRetentionDays()
+      .then(setRetentionDays)
+      .catch(() => setRetentionDays(null));
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (error) toast.error(t('mediaHistory.loadError'));
+  }, [error, t]);
+
+  const handleReplay = async (entry: HistoryEntry) => {
+    const source = entry.filePath || entry.originalUrl;
+    if (!source) {
+      toast.warning(t('mediaHistory.fileMissing'));
+      return;
+    }
+
+    try {
+      if (!looksLikeUrl(source) && !(await exists(source))) {
+        toast.warning(t('mediaHistory.fileMissing'));
+        return;
+      }
+
+      switch (entry.mediaType) {
+        case 'video':
+        case 'audio':
+          await usePlayerStore.getState().loadFile(source);
+          break;
+        case 'image':
+          await usePlayerStore.getState().presentImage(source);
+          break;
+        case 'lyrics':
+          await usePlayerStore.getState().presentLyric(source, entry.slideIndex ?? 0);
+          break;
+        case 'presentation':
+          await openPresentation(source, entry.slideIndex ?? 0);
+          break;
+        case 'files': {
+          const lower = source.toLowerCase();
+          if (lower.endsWith('.ppt') || lower.endsWith('.pptx')) {
+            await openPresentation(source, entry.slideIndex ?? 0);
+          } else {
+            toast.warning(t('mediaHistory.replayUnsupported'));
+          }
+          break;
+        }
+        default:
+          toast.warning(t('mediaHistory.replayUnsupported'));
+      }
+    } catch (e) {
+      console.error('Failed to replay media:', e);
+      toast.error(t('mediaHistory.replayError'));
+    }
+  };
+
+  return (
+    <Dialog
+      open={isOpen}
+      onOpenChange={(v) =>
+        v ? useMediaHistoryStore.getState().open() : useMediaHistoryStore.getState().close()
+      }
+    >
+      <DialogContent className="w-[calc(100%-2rem)] max-w-[calc(100%-2rem)] gap-0 overflow-hidden p-0 sm:max-w-4xl">
+        <DialogHeader className="px-6 pt-6 pb-4">
+          <DialogTitle className="flex items-center gap-2">
+            <Clock className="size-5 text-primary" />
+            {t('mediaHistory.title')}
+          </DialogTitle>
+        </DialogHeader>
+
+        <ResizablePanelGroup orientation="horizontal" className="h-[min(70vh,640px)] border-t">
+          <ResizablePanel id="history-filters" defaultSize="36%" minSize={260}>
+            <ScrollArea className="h-full">
+              <div className="p-4">
+                <HistoryFilters />
+              </div>
+            </ScrollArea>
+          </ResizablePanel>
+
+          <ResizableHandle withHandle />
+
+          <ResizablePanel id="history-list" defaultSize="64%">
+            <ScrollArea className="h-full">
+              <div className="p-4">
+                <HistoryList onReplay={handleReplay} />
+              </div>
+            </ScrollArea>
+          </ResizablePanel>
+        </ResizablePanelGroup>
+
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-6 py-3 text-xs text-muted-foreground">
+          <span>
+            {t('mediaHistory.totalEntries')}: {entriesCount}
+          </span>
+          {retentionDays !== null && (
+            <span>{t('mediaHistory.purgeNotice', { days: retentionDays })}</span>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
