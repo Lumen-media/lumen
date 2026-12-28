@@ -94,7 +94,7 @@ export interface HistoryRecordResult {
 
 export interface HistoryEntry {
   id: string;
-  media_type: string;
+  media_type: MediaHistoryType;
   title: string;
   artist?: string | null;
   duration?: number | null;
@@ -107,6 +107,9 @@ export interface HistoryEntry {
   first_played_at: number;
   last_played_at: number;
 }
+
+/** Supported media history types */
+export type MediaHistoryType = 'video' | 'audio' | 'image' | 'lyrics' | 'presentation' | 'text' | 'files';
 
 export interface HistoryFilters {
   mediaTypes?: string[] | null;
