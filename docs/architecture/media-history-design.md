@@ -370,7 +370,7 @@ UI details:
 
 - **Type filter bar** above the dialog (chips for `video`, `audio`, `image`, `lyrics`, `presentation`,
   `text`, `files` — **no `themes`**).
-- **Search:** debounced input (300ms), searches title/artist/path/originalUrl.
+- **Search:** debounced input (300ms), FTS5 prefix search over title/artist/path/originalUrl (diacritic-insensitive, ANDed tokens).
 - **Calendar:** button opens a popover with the existing `RangeDatePicker`, defaults to last 7 days.
 - **List panel** (right, 2/3 da largura): scrollable `ScrollArea`, sorted by `lastPlayedAt`.
   

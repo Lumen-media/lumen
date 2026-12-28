@@ -8,7 +8,9 @@
 //!
 //! The `media_history` table stores one entry per unique media item, identified
 //! by `file_path` or `original_url`. Re-presentations upsert the existing entry,
-//! incrementing `play_count` and updating `last_played_at`.
+//! incrementing `play_count` and updating `last_played_at`. The
+//! `media_history_fts` FTS5 table mirrors searchable text and is kept in sync
+//! whenever history rows are inserted, updated or removed.
 //!
 //! ## Commands
 //!
@@ -50,12 +52,68 @@ const HISTORY_TABLE: &str = "CREATE TABLE IF NOT EXISTS media_history (
 CREATE INDEX IF NOT EXISTS idx_history_last_played ON media_history (last_played_at DESC);
 CREATE INDEX IF NOT EXISTS idx_history_type ON media_history (media_type);
 CREATE INDEX IF NOT EXISTS idx_history_path ON media_history (file_path);
-CREATE INDEX IF NOT EXISTS idx_history_url ON media_history (original_url);";
+CREATE INDEX IF NOT EXISTS idx_history_url ON media_history (original_url);
+CREATE VIRTUAL TABLE IF NOT EXISTS media_history_fts USING fts5(
+  title,
+  artist,
+  file_path,
+  original_url,
+  tokenize='unicode61 remove_diacritics 2'
+);";
 
-/// Creates the media_history table if it doesn't exist.
+/// Creates the media_history table and FTS5 index if they don't exist.
 pub fn ensure_history_table(conn: &Connection) -> Result<(), String> {
+    let fts_existed = conn
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'media_history_fts'",
+            rusqlite::params![],
+            |row| row.get::<_, i64>(0),
+        )
+        .map_err(|e| e.to_string())?
+        > 0;
+
     conn.execute_batch(HISTORY_TABLE)
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+
+    if !fts_existed {
+        conn.execute(
+            "INSERT INTO media_history_fts(rowid, title, artist, file_path, original_url)
+             SELECT rowid, title, artist, file_path, original_url FROM media_history",
+            rusqlite::params![],
+        )
+        .map_err(|e| e.to_string())?;
+    }
+
+    Ok(())
+}
+
+fn refresh_history_fts(conn: &Connection, rowid: i64) -> Result<(), String> {
+    conn.execute(
+        "DELETE FROM media_history_fts WHERE rowid = ?",
+        rusqlite::params![rowid],
+    )
+    .map_err(|e| e.to_string())?;
+    conn.execute(
+        "INSERT INTO media_history_fts(rowid, title, artist, file_path, original_url)
+         SELECT rowid, title, artist, file_path, original_url
+         FROM media_history WHERE rowid = ?",
+        rusqlite::params![rowid],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn fts_match_query(query: &str) -> Option<String> {
+    let terms: Vec<String> = query
+        .split_whitespace()
+        .filter(|term| term.chars().any(char::is_alphanumeric))
+        .map(|term| format!("\"{}\"*", term.replace('"', "\"\"")))
+        .collect();
+    if terms.is_empty() {
+        None
+    } else {
+        Some(terms.join(" "))
+    }
 }
 
 /// Opens the database and initializes the history table.
@@ -229,18 +287,20 @@ pub async fn history_record(
     if changes > 0 {
         let row = conn
             .query_row(
-                "SELECT id, play_count FROM media_history WHERE file_path = ? OR original_url = ?",
+                "SELECT rowid, id, play_count FROM media_history WHERE file_path = ? OR original_url = ? LIMIT 1",
                 rusqlite::params![key, key],
-                |row: &rusqlite::Row<'_>| -> Result<(String, i64), rusqlite::Error> {
-                    Ok((row.get(0)?, row.get(1)?))
+                |row: &rusqlite::Row<'_>| -> Result<(i64, String, i64), rusqlite::Error> {
+                    Ok((row.get(0)?, row.get(1)?, row.get(2)?))
                 },
             )
             .map_err(|e| e.to_string())?;
 
+        refresh_history_fts(&conn, row.0)?;
+
         return Ok(HistoryRecordResult {
-            id: row.0,
+            id: row.1,
             inserted: false,
-            play_count: row.1,
+            play_count: row.2,
         });
     }
 
@@ -268,6 +328,8 @@ pub async fn history_record(
         ],
     )
     .map_err(|e| e.to_string())?;
+
+    refresh_history_fts(&conn, conn.last_insert_rowid())?;
 
     Ok(HistoryRecordResult {
         id,
@@ -307,13 +369,17 @@ pub async fn history_search(
     }
 
     if let Some(ref query) = filters.query {
-        if !query.is_empty() {
-            where_clauses.push("(title LIKE ? OR artist LIKE ? OR file_path LIKE ? OR original_url LIKE ?)".to_string());
-            let pattern = format!("%{}%", query);
-            params.push(Value::Text(pattern.clone()));
-            params.push(Value::Text(pattern.clone()));
-            params.push(Value::Text(pattern.clone()));
-            params.push(Value::Text(pattern));
+        if !query.trim().is_empty() {
+            match fts_match_query(query) {
+                Some(match_query) => {
+                    where_clauses.push(
+                        "media_history.rowid IN (SELECT rowid FROM media_history_fts WHERE media_history_fts MATCH ?)"
+                            .to_string(),
+                    );
+                    params.push(Value::Text(match_query));
+                }
+                None => where_clauses.push("0".to_string()),
+            }
         }
     }
 
@@ -351,6 +417,7 @@ pub async fn history_update(
 ) -> Result<(), String> {
     let mut set_clauses: Vec<String> = Vec::new();
     let mut params: Vec<Value> = Vec::new();
+    let touches_fts = patch.title.is_some() || patch.artist.is_some();
 
     if let Some(played_for) = patch.played_for {
         set_clauses.push(format!("played_for = ?{}", params.len() + 1));
@@ -386,7 +453,7 @@ pub async fn history_update(
         return Ok(());
     }
 
-    params.push(Value::Text(id));
+    params.push(Value::Text(id.clone()));
 
     let sql = format!(
         "UPDATE media_history SET {} WHERE id = ?",
@@ -395,37 +462,67 @@ pub async fn history_update(
 
     let conn = store.conn.lock().await;
     let refs: Vec<&dyn rusqlite::ToSql> = params.iter().map(|v| v as &dyn rusqlite::ToSql).collect();
-    conn.execute(&sql, refs.as_slice())
+    let changes = conn
+        .execute(&sql, refs.as_slice())
         .map_err(|e| e.to_string())?;
+
+    if touches_fts && changes > 0 {
+        let rowid: i64 = conn
+            .query_row(
+                "SELECT rowid FROM media_history WHERE id = ?",
+                rusqlite::params![id],
+                |row| row.get(0),
+            )
+            .map_err(|e| e.to_string())?;
+        refresh_history_fts(&conn, rowid)?;
+    }
 
     Ok(())
 }
 
 #[tauri::command]
 pub async fn history_delete(store: State<'_, HistoryStore>, id: String) -> Result<(), String> {
-    let conn = store.conn.lock().await;
-    conn.execute("DELETE FROM media_history WHERE id = ?", rusqlite::params![id])
+    let mut conn = store.conn.lock().await;
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+    tx.execute(
+        "DELETE FROM media_history_fts WHERE rowid = (SELECT rowid FROM media_history WHERE id = ?)",
+        rusqlite::params![id],
+    )
+    .map_err(|e| e.to_string())?;
+    tx.execute("DELETE FROM media_history WHERE id = ?", rusqlite::params![id])
         .map_err(|e| e.to_string())?;
+    tx.commit().map_err(|e| e.to_string())?;
     Ok(())
 }
 
 #[tauri::command]
 pub async fn history_clear(store: State<'_, HistoryStore>) -> Result<(), String> {
-    let conn = store.conn.lock().await;
-    conn.execute("DELETE FROM media_history", rusqlite::params![])
+    let mut conn = store.conn.lock().await;
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+    tx.execute("DELETE FROM media_history_fts", rusqlite::params![])
         .map_err(|e| e.to_string())?;
+    tx.execute("DELETE FROM media_history", rusqlite::params![])
+        .map_err(|e| e.to_string())?;
+    tx.commit().map_err(|e| e.to_string())?;
     Ok(())
 }
 
 #[tauri::command]
 pub async fn history_purge(store: State<'_, HistoryStore>, older_than_ms: i64) -> Result<usize, String> {
-    let conn = store.conn.lock().await;
-    conn.execute(
-        "DELETE FROM media_history WHERE last_played_at < ?",
+    let mut conn = store.conn.lock().await;
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+    tx.execute(
+        "DELETE FROM media_history_fts WHERE rowid IN (SELECT rowid FROM media_history WHERE last_played_at < ?)",
         rusqlite::params![older_than_ms],
     )
     .map_err(|e| e.to_string())?;
-    let deleted = conn.changes() as usize;
+    let deleted = tx
+        .execute(
+            "DELETE FROM media_history WHERE last_played_at < ?",
+            rusqlite::params![older_than_ms],
+        )
+        .map_err(|e| e.to_string())?;
+    tx.commit().map_err(|e| e.to_string())?;
     Ok(deleted)
 }
 
@@ -500,4 +597,102 @@ pub async fn history_bounds(store: State<'_, HistoryStore>) -> Result<HistoryBou
         oldest: oldest.unwrap_or(0),
         newest: newest.unwrap_or(0),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn match_count(conn: &Connection, term: &str) -> i64 {
+        conn.query_row(
+            "SELECT COUNT(*) FROM media_history_fts WHERE media_history_fts MATCH ?",
+            rusqlite::params![format!("\"{}\"*", term)],
+            |row| row.get(0),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn fts_match_query_formats_terms() {
+        assert_eq!(
+            fts_match_query("star wars"),
+            Some("\"star\"* \"wars\"*".to_string())
+        );
+        assert_eq!(fts_match_query("  !!! "), None);
+        assert_eq!(
+            fts_match_query("verdadeiro!"),
+            Some("\"verdadeiro!\"*".to_string())
+        );
+    }
+
+    #[test]
+    fn fts_round_trip_tracks_updates_and_deletes() {
+        let conn = Connection::open_in_memory().unwrap();
+        ensure_history_table(&conn).unwrap();
+
+        conn.execute(
+            "INSERT INTO media_history
+             (id, media_type, title, artist, duration, file_path, original_url,
+              played_for, play_count, first_played_at, last_played_at)
+             VALUES ('1', 'video', 'Original Title', NULL, NULL,
+                     'C:/videos/a.mp4', NULL, 0, 1, 1000, 1000)",
+            rusqlite::params![],
+        )
+        .unwrap();
+        let rowid = conn.last_insert_rowid();
+        refresh_history_fts(&conn, rowid).unwrap();
+        assert_eq!(match_count(&conn, "original"), 1);
+
+        conn.execute(
+            "UPDATE media_history SET title = 'Updated Title' WHERE rowid = ?",
+            rusqlite::params![rowid],
+        )
+        .unwrap();
+        refresh_history_fts(&conn, rowid).unwrap();
+        assert_eq!(match_count(&conn, "original"), 0);
+        assert_eq!(match_count(&conn, "updated"), 1);
+
+        conn.execute(
+            "DELETE FROM media_history_fts WHERE rowid = ?",
+            rusqlite::params![rowid],
+        )
+        .unwrap();
+        conn.execute(
+            "DELETE FROM media_history WHERE rowid = ?",
+            rusqlite::params![rowid],
+        )
+        .unwrap();
+        assert_eq!(match_count(&conn, "updated"), 0);
+    }
+
+    #[test]
+    fn ensure_history_table_backfills_existing_rows() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE media_history (
+               id TEXT PRIMARY KEY,
+               media_type TEXT NOT NULL,
+               title TEXT NOT NULL,
+               artist TEXT,
+               duration INTEGER,
+               file_path TEXT,
+               original_url TEXT,
+               slide_index INTEGER,
+               total_slides INTEGER,
+               played_for INTEGER NOT NULL DEFAULT 0,
+               play_count INTEGER NOT NULL DEFAULT 1,
+               first_played_at INTEGER NOT NULL,
+               last_played_at INTEGER NOT NULL
+             );
+             INSERT INTO media_history
+             (id, media_type, title, artist, duration, file_path, original_url,
+              played_for, play_count, first_played_at, last_played_at)
+             VALUES ('1', 'video', 'Backfilled Entry', NULL, NULL,
+                     'C:/videos/b.mp4', NULL, 0, 1, 1000, 1000);",
+        )
+        .unwrap();
+
+        ensure_history_table(&conn).unwrap();
+        assert_eq!(match_count(&conn, "backfilled"), 1);
+    }
 }

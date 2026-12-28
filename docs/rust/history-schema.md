@@ -24,7 +24,28 @@ CREATE INDEX IF NOT EXISTS idx_history_last_played ON media_history (last_played
 CREATE INDEX IF NOT EXISTS idx_history_type ON media_history (media_type);
 CREATE INDEX IF NOT EXISTS idx_history_path ON media_history (file_path);
 CREATE INDEX IF NOT EXISTS idx_history_url ON media_history (original_url);
+CREATE VIRTUAL TABLE IF NOT EXISTS media_history_fts USING fts5(
+  title,
+  artist,
+  file_path,
+  original_url,
+  tokenize='unicode61 remove_diacritics 2'
+);
 ```
+
+## Full-text Search (FTS5)
+
+`history_search` filters `query` through the standalone `media_history_fts` FTS5 table:
+
+- Columns: `title`, `artist`, `file_path`, `original_url`; tokenizer `unicode61 remove_diacritics 2`.
+- The FTS `rowid` mirrors `media_history.rowid`, so queries use
+  `media_history.rowid IN (SELECT rowid FROM media_history_fts WHERE media_history_fts MATCH ?)`.
+- Synchronization is explicit in Rust (no triggers): `history_record` (insert and update paths),
+  `history_update` (when `title`/`artist` change), `history_delete`, `history_clear`, and
+  `history_purge` keep the FTS row in sync. `ensure_history_table` backfills existing rows the
+  first time `media_history_fts` is created.
+- Query formatting: whitespace-separated terms are quoted/escaped and prefix-matched (`"term"*`);
+  FTS5 ANDs the terms implicitly. Punctuation-only queries return no rows.
 
 ## Upsert Logic
 

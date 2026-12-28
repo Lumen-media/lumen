@@ -34,7 +34,10 @@ struct HistoryRecordResult {
 
 ### `history_search(filters_json: String) -> Result<Vec<HistoryEntryRow>, String>`
 
-Queries history entries with optional filters.
+Queries history entries with optional filters. When `query` is non-empty, entries are filtered
+through the `media_history_fts` FTS5 index over `title`, `artist`, `file_path`, and `original_url`
+using quoted prefix terms (`"term"*`); whitespace-separated terms are ANDed and diacritics are
+folded. Punctuation-only queries return no rows.
 
 **Input:** `HistoryFilters` JSON:
 ```json
