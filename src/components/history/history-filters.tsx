@@ -57,16 +57,24 @@ export function HistoryFilters() {
         <ToggleGroup
           value={[mediaTypeFilter]}
           onValueChange={(val) => setMediaTypeFilter((val[0] as MediaHistoryType | 'all') ?? 'all')}
-          variant="outline"
+          multiple={false}
+          variant="default"
           size="sm"
           spacing={1}
-          className="w-full flex-wrap"
+          className="w-full flex-wrap rounded-lg bg-muted/40 p-1"
         >
-          <ToggleGroupItem value="all" className="rounded-md text-xs">
+          <ToggleGroupItem
+            value="all"
+            className="h-7 rounded-md px-2.5 text-xs aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+          >
             {t('mediaHistory.allTypes')}
           </ToggleGroupItem>
           {MEDIA_TYPES.map((type) => (
-            <ToggleGroupItem key={type} value={type} className="rounded-md text-xs">
+            <ToggleGroupItem
+              key={type}
+              value={type}
+              className="h-7 rounded-md px-2.5 text-xs aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            >
               {t(`mediaHistory.type.${type}`)}
             </ToggleGroupItem>
           ))}
