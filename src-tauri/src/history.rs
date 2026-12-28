@@ -12,9 +12,9 @@
 //!
 //! ## Commands
 //!
-//! - `history_record(entry_json)` — upsert a history entry
-//! - `history_search(filters_json)` — query history with filters
-//! - `history_update(id, patch_json)` — partial update of an entry
+//! - `history_record(entry)` — upsert a history entry
+//! - `history_search(filters)` — query history with filters
+//! - `history_update(id, patch)` — partial update of an entry
 //! - `history_delete(id)` — remove a single entry
 //! - `history_clear()` — delete all entries
 //! - `history_purge(older_than_ms)` — delete entries older than threshold
@@ -211,28 +211,26 @@ pub async fn history_record(
         .ok_or("either file_path or original_url is required for dedupe")?;
 
     let now = remote::now_ms();
+    let conn = store.conn.lock().await;
+    let key = dedupe_key.as_str();
 
-    let changes = {
-        let conn = store.conn.lock().await;
-        let dedupe_key2 = dedupe_key.clone();
-        conn.execute(
+    let changes = conn
+        .execute(
             "UPDATE media_history
              SET play_count = play_count + 1,
                  last_played_at = ?,
                  slide_index = COALESCE(?, slide_index),
                  title = COALESCE(NULLIF(?, ''), title)
              WHERE file_path = ? OR original_url = ?",
-            rusqlite::params![now, entry.slide_index, entry.title.clone(), dedupe_key2, dedupe_key2],
+            rusqlite::params![now, entry.slide_index, entry.title.clone(), key, key],
         )
-        .map_err(|e| e.to_string())?
-    };
+        .map_err(|e| e.to_string())?;
 
     if changes > 0 {
-        let conn = store.conn.lock().await;
         let row = conn
             .query_row(
                 "SELECT id, play_count FROM media_history WHERE file_path = ? OR original_url = ?",
-                rusqlite::params![dedupe_key, dedupe_key],
+                rusqlite::params![key, key],
                 |row: &rusqlite::Row<'_>| -> Result<(String, i64), rusqlite::Error> {
                     Ok((row.get(0)?, row.get(1)?))
                 },
@@ -247,8 +245,6 @@ pub async fn history_record(
     }
 
     let id = Uuid::new_v4().to_string();
-
-    let conn = store.conn.lock().await;
 
     conn.execute(
         "INSERT INTO media_history
@@ -327,7 +323,7 @@ pub async fn history_search(
 
     let sort = filters.sort.as_deref().unwrap_or("newest");
     let order = match sort {
-        "oldest" => "ASC",
+        "oldest" => "last_played_at ASC",
         "duration" => "duration DESC",
         _ => "last_played_at DESC",
     };
@@ -383,7 +379,7 @@ pub async fn history_update(
 
     if let Some(duration) = patch.duration {
         set_clauses.push(format!("duration = ?{}", params.len() + 1));
-        params.push(Value::Real(duration as f64));
+        params.push(Value::Integer(duration));
     }
 
     if set_clauses.is_empty() {
