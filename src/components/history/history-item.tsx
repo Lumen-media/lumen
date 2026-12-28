@@ -26,7 +26,7 @@ import { Button } from '@/components/ui/button';
 import { formatDuration } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import type { HistoryEntry, MediaHistoryType } from '@/lib/ipc';
-import { lumenUrl } from '@/services/lumen-url';
+import { lumenThumbUrl, lumenUrl } from '@/services/lumen-url';
 import { mediaDbService } from '@/services/media-db-service';
 import { useMediaHistoryStore } from '@/stores/media-history-store';
 
@@ -70,13 +70,14 @@ export function HistoryItem({ entry, onReplay }: HistoryItemProps) {
   const [thumbFailed, setThumbFailed] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const Icon = MEDIA_TYPE_ICONS[entry.mediaType] ?? FileText;
-  const isVideo = entry.mediaType === 'video';
+  const mediaType = entry.mediaType;
+  const canThumb = mediaType === 'video' || mediaType === 'image';
   const localPath = entry.filePath && !looksLikeUrl(entry.filePath) ? entry.filePath : null;
   const remoteUrl =
     entry.originalUrl ?? (entry.filePath && looksLikeUrl(entry.filePath) ? entry.filePath : null);
 
   useEffect(() => {
-    if (!isVideo) return;
+    if (!canThumb) return;
     let cancelled = false;
     setThumbFailed(false);
     setThumbSrc(null);
@@ -86,6 +87,10 @@ export function HistoryItem({ entry, onReplay }: HistoryItemProps) {
       return;
     }
     if (remoteUrl) {
+      if (mediaType === 'image') {
+        setThumbSrc(lumenThumbUrl(remoteUrl, { w: 200 }));
+        return;
+      }
       mediaDbService
         .getFileInfoByOriginalUrl(remoteUrl)
         .then((info) => {
@@ -104,9 +109,9 @@ export function HistoryItem({ entry, onReplay }: HistoryItemProps) {
       };
     }
     setThumbFailed(true);
-  }, [isVideo, localPath, remoteUrl]);
+  }, [canThumb, mediaType, localPath, remoteUrl]);
 
-  const showThumb = isVideo && Boolean(thumbSrc) && !thumbFailed;
+  const showThumb = canThumb && Boolean(thumbSrc) && !thumbFailed;
 
   const handleRemove = async () => {
     try {
