@@ -204,7 +204,7 @@ export function TitleBar() {
                 <MenubarTrigger className="h-full rounded-sm px-3 text-xs">
                   {t(menu.label)}
                 </MenubarTrigger>
-                <MenubarContent>
+                <MenubarContent className="w-auto">
                   <MenuItems items={menu.items} t={t} />
                 </MenubarContent>
               </MenubarMenu>

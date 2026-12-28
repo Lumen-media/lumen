@@ -6,6 +6,7 @@ import { installModule } from '@/modules/injector';
 import { useAppSettingsStore } from '@/stores/app-settings-store';
 import { useGeneratorPresetsDialogStore } from '@/stores/generator-presets-dialog-store';
 import { useLyricModalStore } from '@/stores/lyric-modal-store';
+import { useMediaHistoryStore } from '@/stores/media-history-store';
 import { useNoticesDialogStore } from '@/stores/notices-dialog-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import type { MenuDef } from './menu-registry';
@@ -140,6 +141,14 @@ const DEFAULT_MENUS: MenuDef[] = [
         id: 'generators',
         label: 'Generators',
         onClick: () => useGeneratorPresetsDialogStore.getState().open(),
+      },
+      { type: 'separator' },
+      {
+        type: 'action',
+        id: 'app.open-media-history',
+        label: 'History',
+        shortcut: menuShortcut('app.open-media-history'),
+        onClick: () => useMediaHistoryStore.getState().open(),
       },
     ],
   },

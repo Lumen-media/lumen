@@ -7,6 +7,7 @@ import { useAsideStore } from '@/stores/aside-store';
 import { useChatStore } from '@/stores/chat-store';
 import { useCommandStore } from '@/stores/command-store';
 import { useLyricModalStore } from '@/stores/lyric-modal-store';
+import { useMediaHistoryStore } from '@/stores/media-history-store';
 import { usePresentationStore } from '@/stores/presentation-store';
 import { useShortcutsSheetStore } from '@/stores/shortcuts-sheet-store';
 import type { ShortcutDefinition } from './types';
@@ -197,6 +198,14 @@ export const SHORTCUTS: ShortcutDefinition[] = [
     group: 'App',
     scope: 'global',
     action: openChat,
+  },
+  {
+    id: 'app.open-media-history',
+    keys: ['Mod+Shift+H'],
+    name: 'Open Media History',
+    group: 'App',
+    scope: 'global',
+    action: () => useMediaHistoryStore.getState().open(),
   },
   // Live (unbound — listed for the future shortcuts dialog)
   { id: 'live.start-streaming', keys: [], name: 'Start Streaming', group: 'Live', scope: 'global' },

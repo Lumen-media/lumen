@@ -57,9 +57,36 @@ const MINIMAL_FALLBACK_PT_BR: Record<string, string> = {
   'Last seen short': 'Visto',
 };
 
+const MINIMAL_FALLBACK_PT_PT: Record<string, string> = {
+  Version: 'Versão',
+  'Desktop App': 'Aplicação de Área de Trabalho',
+  'Check for Updates': 'Verificar Atualizações',
+  'Updating...': 'A actualizar...',
+  'Update available': 'Atualização disponível',
+  'Your app is up to date': 'A sua aplicação está atualizada',
+  'Starting Lumen…': 'A iniciar Lumen…',
+  'Welcome to Lumen': 'Bem-vindo ao Lumen',
+  'Choose the modules you want to install. You can manage them anytime in Settings → Modules.':
+    'Escolha os módulos que deseja instalar. Pode gerir-os a qualquer momento em Definições → Módulos.',
+  Verified: 'Verificado',
+  Instalado: 'Instalado',
+  Installing: 'A instalar',
+  '{{count}} selected': '{{count}} seleccionados',
+  'Select all': 'Seleccionar tudo',
+  Clear: 'Limpar',
+  Refresh: 'Atualizar',
+  'Could not load the module catalog': 'Não foi possível carregar o catálogo de módulos',
+  'Try again': 'Tentar novamente',
+  'No modules available': 'Nenhum módulo disponível',
+  'Skip for now': 'Pular por enquanto',
+  'Install selected': 'Instalar seleccionados',
+  'Last seen short': 'Visto',
+};
+
 const BUNDLED_FALLBACK: Record<string, Record<string, string>> = {
   en: MINIMAL_FALLBACK_EN,
   'pt-BR': MINIMAL_FALLBACK_PT_BR,
+  'pt-PT': MINIMAL_FALLBACK_PT_PT,
 };
 
 const BUNDLED_LANGUAGES: LanguageMeta[] = [

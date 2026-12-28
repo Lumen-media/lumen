@@ -1,5 +1,6 @@
 import { emit, listen } from '@tauri-apps/api/event';
 import { create } from 'zustand';
+import { historyService } from '@/services/history-service';
 
 export interface PresentationSlide {
   index: number;
@@ -34,6 +35,8 @@ interface PresenterDisplayState {
   blackout: boolean;
 }
 
+let presentationHistoryRecord: { path: string; id: Promise<string | null> } | null = null;
+
 export const usePresentationStore = create<PresentationStore>((set, get) => {
   const unlisteners: Array<() => void> = [];
 
@@ -50,6 +53,20 @@ export const usePresentationStore = create<PresentationStore>((set, get) => {
         currentSlide: event.payload.currentSlide,
         totalSlides: event.payload.totalSlides,
       });
+
+      const state = get();
+      if (state.isActive && presentationHistoryRecord?.path === state.filePath) {
+        void presentationHistoryRecord.id
+          .then((id) => {
+            if (id) {
+              return historyService.updateHistory(id, {
+                slideIndex: event.payload.currentSlide,
+                totalSlides: event.payload.totalSlides,
+              });
+            }
+          })
+          .catch(() => {});
+      }
     });
 
     const unlistenThumbnails = await listen<{
@@ -142,6 +159,21 @@ export const usePresentationStore = create<PresentationStore>((set, get) => {
         fileName,
         initialSlide: options?.initialSlide ?? 0,
       });
+
+      // Record in history
+      presentationHistoryRecord = {
+        path: filePath,
+        id: historyService
+          .recordHistory({
+            mediaType: 'presentation',
+            title: fileName,
+            filePath,
+            slideIndex: options?.initialSlide ?? 0,
+            totalSlides: 0,
+          })
+          .then((result) => result.id)
+          .catch(() => null),
+      };
     },
 
     setSlide: (index: number) => {
@@ -175,6 +207,7 @@ export const usePresentationStore = create<PresentationStore>((set, get) => {
     },
 
     clearPresentation: () => {
+      presentationHistoryRecord = null;
       emitToMedia('presentation:clear', {});
       set({
         filePath: null,

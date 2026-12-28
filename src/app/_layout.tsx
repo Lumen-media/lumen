@@ -8,6 +8,7 @@ import { AppHeader } from '@/components/app-header';
 import { AsidePanel } from '@/components/aside-panel';
 import { DownloadsCookiesDialog } from '@/components/downloads-cookies-dialog';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { HistoryDialog } from '@/components/history/history-dialog';
 import { MediaPanel } from '@/components/media-panel';
 import { MiniPlayer } from '@/components/miniplayer';
 import { PresenterControls } from '@/components/presenter-controls';
@@ -18,6 +19,7 @@ import { formatDuration } from '@/lib/format';
 import { initI18n, useTranslation, } from '@/lib/i18n';
 import type { FileInfo, MediaType } from '@/services';
 import { fileManagementService, isOnlineFile } from '@/services';
+import { runRetentionPurge } from '@/services/history-retention-service';
 import { COOKIE_VALIDATION_CACHE_KEY, useDownloadStore } from '@/stores/download-store';
 import { useQueueEntriesStore } from '@/stores/queue-entries-store';
 import { useQueueStore } from '@/stores/queue-store';
@@ -65,6 +67,9 @@ function LayoutComponent() {
   React.useEffect(() => {
     void initI18n();
     registerStoreCommand();
+    void runRetentionPurge().catch(() => {
+      /* history purge is best-effort; ignore failures at startup */
+    });
 
     try {
       const cached = localStorage.getItem(COOKIE_VALIDATION_CACHE_KEY);
@@ -271,6 +276,7 @@ function LayoutComponent() {
       </DragOverlay>
 
       <DownloadsCookiesDialog />
+      <HistoryDialog />
     </DndContext>
   );
 }
