@@ -146,7 +146,7 @@ const DEFAULT_MENUS: MenuDef[] = [
       {
         type: 'action',
         id: 'app.open-media-history',
-        label: 'Open Media History',
+        label: 'History',
         shortcut: menuShortcut('app.open-media-history'),
         onClick: () => useMediaHistoryStore.getState().open(),
       },

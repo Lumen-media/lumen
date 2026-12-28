@@ -20,7 +20,6 @@ import { useChatStore } from '@/stores/chat-store';
 import { useProfileStore } from '@/stores/profile-store';
 import { useStreamingStore } from '@/stores/streaming-store';
 import { SettingsDialog } from './settings-dialog';
-import { MediaHistoryTrigger } from './media-history-trigger';
 import { Card } from './ui/card';
 
 const NAV_TABS = [
@@ -202,7 +201,6 @@ export function AppHeader() {
           <Monitor className="size-4 shrink-0 text-muted-foreground" />
           <Volume2 className="size-4 shrink-0 text-muted-foreground" />
           <SettingsDialog />
-          <MediaHistoryTrigger />
           {profiles.length > 1 ? (
             <DropdownMenu>
               <DropdownMenuTrigger>

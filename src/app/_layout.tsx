@@ -8,6 +8,7 @@ import { AppHeader } from '@/components/app-header';
 import { AsidePanel } from '@/components/aside-panel';
 import { DownloadsCookiesDialog } from '@/components/downloads-cookies-dialog';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { MediaHistoryTrigger } from '@/components/media-history-trigger';
 import { MediaPanel } from '@/components/media-panel';
 import { MiniPlayer } from '@/components/miniplayer';
 import { PresenterControls } from '@/components/presenter-controls';
@@ -275,6 +276,7 @@ function LayoutComponent() {
       </DragOverlay>
 
       <DownloadsCookiesDialog />
+      <MediaHistoryTrigger />
     </DndContext>
   );
 }

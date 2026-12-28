@@ -790,12 +790,16 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
 
     if (isVideo) {
       const win = await ensureMediaWindow();
-      if (!win) return;
-      const ok = await waitForWsOpen(get);
-      if (!ok) return;
-      await win.show();
-      await win.setFullscreen(true);
-      set({ isScreenOpen: true });
+      if (win) {
+        const ok = await waitForWsOpen(get);
+        if (!ok) {
+          // Continue anyway to record in history
+        } else {
+          await win.show();
+          await win.setFullscreen(true);
+          set({ isScreenOpen: true });
+        }
+      }
     }
 
     get().sendWs({ event: 'load_url', url: source, value: seekTime });
