@@ -19,6 +19,7 @@ import { useAsideStore } from '@/stores/aside-store';
 import { useChatStore } from '@/stores/chat-store';
 import { useProfileStore } from '@/stores/profile-store';
 import { useStreamingStore } from '@/stores/streaming-store';
+import { MediaHistoryTrigger } from './media-history-trigger';
 import { SettingsDialog } from './settings-dialog';
 import { Card } from './ui/card';
 
@@ -198,6 +199,7 @@ export function AppHeader() {
               )}
             </button>
           )}
+          <MediaHistoryTrigger />
           <Monitor className="size-4 shrink-0 text-muted-foreground" />
           <Volume2 className="size-4 shrink-0 text-muted-foreground" />
           <SettingsDialog />
