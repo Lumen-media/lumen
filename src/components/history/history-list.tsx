@@ -8,6 +8,14 @@ import type { HistoryEntry } from '@/lib/ipc';
 import { useMediaHistoryStore } from '@/stores/media-history-store';
 import { HistoryItem } from './history-item';
 
+const SKELETON_ROWS = [
+  { title: 'w-1/2', artist: true },
+  { title: 'w-2/5', artist: false },
+  { title: 'w-3/5', artist: true },
+  { title: 'w-1/3', artist: false },
+  { title: 'w-1/2', artist: true },
+];
+
 interface HistoryListProps {
   onReplay: (entry: HistoryEntry) => void;
 }
@@ -21,23 +29,27 @@ export function HistoryList({ onReplay }: HistoryListProps) {
     return (
       <div className="space-y-2" role="status" aria-live="polite">
         <span className="sr-only">{t('mediaHistory.loading')}</span>
-        {Array.from({ length: 5 }).map((_, index) => (
+        {SKELETON_ROWS.map((row, index) => (
           <div
             key={index}
             aria-hidden="true"
             className="flex items-center gap-3 rounded-md border p-3"
           >
             <Skeleton className="h-10 aspect-video shrink-0 rounded-md" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <Skeleton className="h-3.5 w-2/3" />
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <Skeleton className="h-4 w-12 rounded-full" />
-                <Skeleton className="h-3 w-16" />
-                <Skeleton className="h-3 w-20" />
+                <Skeleton className={`h-5 ${row.title}`} />
+                {row.artist && <Skeleton className="h-4 w-16" />}
+              </div>
+              <div className="mt-1 flex items-center gap-2">
+                <Skeleton className="h-5 w-14 rounded-full" />
+                {index % 2 === 0 && <Skeleton className="h-5 w-8 rounded-full" />}
+                <Skeleton className="h-4 w-10" />
+                <Skeleton className="h-4 w-24" />
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <Skeleton className="h-7 w-20" />
+            <div className="flex shrink-0 items-center gap-1">
+              <Skeleton className="h-7 w-[68px]" />
               <Skeleton className="size-7" />
             </div>
           </div>
