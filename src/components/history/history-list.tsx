@@ -1,7 +1,13 @@
 'use client';
 
-import { Clock } from 'lucide-react';
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Clock, SearchX } from 'lucide-react';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTranslation } from '@/lib/i18n';
 import type { HistoryEntry } from '@/lib/ipc';
@@ -24,6 +30,7 @@ export function HistoryList({ onReplay }: HistoryListProps) {
   const { t } = useTranslation();
   const loading = useMediaHistoryStore((s) => s.loading);
   const entries = useMediaHistoryStore((s) => s.entries);
+  const bounds = useMediaHistoryStore((s) => s.bounds);
 
   if (loading) {
     return (
@@ -59,13 +66,23 @@ export function HistoryList({ onReplay }: HistoryListProps) {
   }
 
   if (entries.length === 0) {
+    const hasHistory = Boolean(bounds && bounds.oldest > 0);
+    const EmptyIcon = hasHistory ? SearchX : Clock;
+
     return (
       <Empty className="h-full border-0">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <Clock />
+            <EmptyIcon />
           </EmptyMedia>
-          <EmptyTitle>{t('mediaHistory.empty')}</EmptyTitle>
+          <EmptyTitle>
+            {t(hasHistory ? 'mediaHistory.noResultsTitle' : 'mediaHistory.emptyTitle')}
+          </EmptyTitle>
+          <EmptyDescription>
+            {t(
+              hasHistory ? 'mediaHistory.noResultsDescription' : 'mediaHistory.emptyDescription'
+            )}
+          </EmptyDescription>
         </EmptyHeader>
       </Empty>
     );
