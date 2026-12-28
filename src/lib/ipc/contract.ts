@@ -94,18 +94,18 @@ export interface HistoryRecordResult {
 
 export interface HistoryEntry {
   id: string;
-  media_type: MediaHistoryType;
+  mediaType: MediaHistoryType;
   title: string;
-  artist?: string | null;
-  duration?: number | null;
-  file_path?: string | null;
-  original_url?: string | null;
-  slide_index?: number | null;
-  total_slides?: number | null;
-  played_for: number;
-  play_count: number;
-  first_played_at: number;
-  last_played_at: number;
+  artist: string | null;
+  duration: number | null;
+  filePath: string | null;
+  originalUrl: string | null;
+  slideIndex: number | null;
+  totalSlides: number | null;
+  playedFor: number;
+  playCount: number;
+  firstPlayedAt: number;
+  lastPlayedAt: number;
 }
 
 /** Supported media history types */
@@ -645,13 +645,13 @@ export interface CommandMap {
 
   /** Record media presentation in history (upsert). */
   history_record: {
-    args: HistoryEntryInput;
+    args: { entry: HistoryEntryInput };
     result: HistoryRecordResult;
   };
 
   /** Search history entries with filters. */
   history_search: {
-    args: HistoryFilters;
+    args: { filters: HistoryFilters };
     result: HistoryEntry[];
   };
 
