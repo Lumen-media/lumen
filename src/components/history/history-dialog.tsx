@@ -92,7 +92,7 @@ export function HistoryDialog() {
       }
     >
       <DialogContent className="flex h-[80vh] max-h-225 w-[calc(100%-2rem)] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:w-[70vw] sm:max-w-[70vw]">
-        <DialogHeader className="shrink-0 px-6 pt-4 pb-4">
+        <DialogHeader className="shrink-0 px-6 pt-4 pb-4 bg-card">
           <DialogTitle className="flex items-center gap-2">
             <Clock className="size-5 text-primary" />
             {t('mediaHistory.title')}
@@ -101,7 +101,7 @@ export function HistoryDialog() {
 
         <ResizablePanelGroup orientation="horizontal" className="h-auto min-h-0 flex-1 border-t">
           <ResizablePanel id="history-filters" defaultSize="25%" minSize={260}>
-            <ScrollArea className="h-full">
+            <ScrollArea className="h-full bg-card">
               <div className="p-4">
                 <HistoryFilters />
               </div>
@@ -119,7 +119,7 @@ export function HistoryDialog() {
           </ResizablePanel>
         </ResizablePanelGroup>
 
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-6 py-3 text-xs text-muted-foreground">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-6 py-3 text-xs text-muted-foreground bg-card">
           <span>
             {t('mediaHistory.totalEntries')}: {entriesCount}
           </span>

@@ -61,11 +61,12 @@ export function HistoryFilters() {
           variant="default"
           size="sm"
           spacing={1}
-          className="w-full flex-wrap rounded-lg bg-muted/40 p-1"
+          className="w-full flex-wrap p-1"
         >
           <ToggleGroupItem
+            variant='primary'
             value="all"
-            className="h-7 rounded-md px-2.5 text-xs aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            className="h-7 rounded-md bg-background px-2.5 text-xs"
           >
             {t('mediaHistory.allTypes')}
           </ToggleGroupItem>
@@ -73,7 +74,7 @@ export function HistoryFilters() {
             <ToggleGroupItem
               key={type}
               value={type}
-              className="h-7 rounded-md px-2.5 text-xs aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              className="h-7 rounded-md bg-background px-2.5 text-xs"
             >
               {t(`mediaHistory.type.${type}`)}
             </ToggleGroupItem>
@@ -82,11 +83,15 @@ export function HistoryFilters() {
       </div>
 
       <div className="space-y-2">
-        <Label className="text-xs font-medium text-muted-foreground">
+        <Label className="text-xs font-medium">
           {t('mediaHistory.search')}
         </Label>
         <Input
+          className='bg-background/55 dark:bg-background/55'
           type="text"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
           placeholder={t('mediaHistory.searchPlaceholder')}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
