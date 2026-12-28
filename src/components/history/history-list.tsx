@@ -35,7 +35,7 @@ export function HistoryList({ onReplay }: HistoryListProps) {
   if (loading) {
     return (
       <div className="space-y-2" role="status" aria-live="polite">
-        <span className="sr-only">{t('mediaHistory.loading')}</span>
+        <span className="sr-only">{t('Loading...')}</span>
         {SKELETON_ROWS.map((row, index) => (
           <div
             key={index}
@@ -76,11 +76,13 @@ export function HistoryList({ onReplay }: HistoryListProps) {
             <EmptyIcon />
           </EmptyMedia>
           <EmptyTitle>
-            {t(hasHistory ? 'mediaHistory.noResultsTitle' : 'mediaHistory.emptyTitle')}
+            {t(hasHistory ? 'No matching entries' : 'No history yet')}
           </EmptyTitle>
           <EmptyDescription>
             {t(
-              hasHistory ? 'mediaHistory.noResultsDescription' : 'mediaHistory.emptyDescription'
+              hasHistory
+                ? 'Try adjusting your search, media type or date range.'
+                : 'Present some media to get started.'
             )}
           </EmptyDescription>
         </EmptyHeader>

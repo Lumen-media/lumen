@@ -40,6 +40,16 @@ const MEDIA_TYPE_ICONS: Record<MediaHistoryType, React.ComponentType<{ className
   files: Files,
 };
 
+const MEDIA_TYPE_LABELS: Record<MediaHistoryType, string> = {
+  video: 'Video',
+  audio: 'Audio',
+  image: 'Image',
+  lyrics: 'Lyrics',
+  presentation: 'Presentation',
+  text: 'Text',
+  files: 'Files',
+};
+
 function formatRelativeTime(timestampMs: number, locale: string): string {
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   const diffMs = timestampMs - Date.now();
@@ -118,7 +128,7 @@ export function HistoryItem({ entry, onReplay }: HistoryItemProps) {
       await useMediaHistoryStore.getState().removeEntry(entry.id);
     } catch (e) {
       console.error('Failed to remove history entry:', e);
-      toast.error(t('mediaHistory.actionError'));
+      toast.error(t('Could not update history'));
     }
   };
 
@@ -150,7 +160,7 @@ export function HistoryItem({ entry, onReplay }: HistoryItemProps) {
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <Badge variant="secondary" className="text-xs">
-            {t(`mediaHistory.type.${entry.mediaType}`)}
+            {t(MEDIA_TYPE_LABELS[entry.mediaType])}
           </Badge>
           {entry.playCount > 1 && (
             <Badge variant="outline" className="text-xs">
@@ -172,7 +182,7 @@ export function HistoryItem({ entry, onReplay }: HistoryItemProps) {
       <div className="flex shrink-0 items-center gap-1">
         <Button variant="ghost" size="sm" onClick={() => onReplay(entry)}>
           <Play className="size-4" />
-          {t('mediaHistory.replay')}
+          {t('Replay')}
         </Button>
         <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
           <AlertDialogTrigger
@@ -180,16 +190,16 @@ export function HistoryItem({ entry, onReplay }: HistoryItemProps) {
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={t('mediaHistory.remove')}
-                title={t('mediaHistory.remove')}
+                aria-label={t('Remove')}
+                title={t('Remove')}
               />
             }
           >
             <Trash2 className="size-4" />
           </AlertDialogTrigger>
           <AlertDialogContent>
-            <AlertDialogTitle>{t('mediaHistory.remove')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('mediaHistory.removeConfirm')}</AlertDialogDescription>
+            <AlertDialogTitle>{t('Remove')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('Remove this entry from history?')}</AlertDialogDescription>
             <div className="flex gap-3 justify-end">
               <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
               <AlertDialogAction
@@ -199,7 +209,7 @@ export function HistoryItem({ entry, onReplay }: HistoryItemProps) {
                 }}
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               >
-                {t('mediaHistory.remove')}
+                {t('Remove')}
               </AlertDialogAction>
             </div>
           </AlertDialogContent>

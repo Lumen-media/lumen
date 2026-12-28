@@ -36,19 +36,19 @@ export function HistoryDialog() {
   }, [isOpen]);
 
   useEffect(() => {
-    if (error) toast.error(t('mediaHistory.loadError'));
+    if (error) toast.error(t('Could not load history'));
   }, [error, t]);
 
   const handleReplay = async (entry: HistoryEntry) => {
     const source = entry.filePath || entry.originalUrl;
     if (!source) {
-      toast.warning(t('mediaHistory.fileMissing'));
+      toast.warning(t('The file is no longer available.'));
       return;
     }
 
     try {
       if (!looksLikeUrl(source) && !(await exists(source))) {
-        toast.warning(t('mediaHistory.fileMissing'));
+        toast.warning(t('The file is no longer available.'));
         return;
       }
 
@@ -71,16 +71,16 @@ export function HistoryDialog() {
           if (lower.endsWith('.ppt') || lower.endsWith('.pptx')) {
             await openPresentation(source, entry.slideIndex ?? 0);
           } else {
-            toast.warning(t('mediaHistory.replayUnsupported'));
+            toast.warning(t('Replay is not available for this media type.'));
           }
           break;
         }
         default:
-          toast.warning(t('mediaHistory.replayUnsupported'));
+          toast.warning(t('Replay is not available for this media type.'));
       }
     } catch (e) {
       console.error('Failed to replay media:', e);
-      toast.error(t('mediaHistory.replayError'));
+      toast.error(t('Could not replay this media'));
     }
   };
 
@@ -95,7 +95,7 @@ export function HistoryDialog() {
         <DialogHeader className="shrink-0 px-6 pt-4 pb-4 bg-card">
           <DialogTitle className="flex items-center gap-2">
             <Clock className="size-5 text-primary" />
-            {t('mediaHistory.title')}
+            {t('Media History')}
           </DialogTitle>
         </DialogHeader>
 
@@ -121,10 +121,14 @@ export function HistoryDialog() {
 
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-6 py-3 text-xs text-muted-foreground bg-card">
           <span>
-            {t('mediaHistory.totalEntries')}: {entriesCount}
+            {t('Total entries')}: {entriesCount}
           </span>
           {retentionDays !== null && (
-            <span>{t('mediaHistory.purgeNotice', { days: retentionDays })}</span>
+            <span>
+              {t('Old entries older than {{days}} days are automatically removed.', {
+                days: retentionDays,
+              })}
+            </span>
           )}
         </div>
       </DialogContent>

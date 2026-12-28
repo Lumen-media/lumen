@@ -10,15 +10,15 @@ export function MediaHistoryTrigger() {
   const { t } = useTranslation();
   const shortcut = menuShortcut('app.open-media-history');
   const title = shortcut
-    ? `${t('mediaHistory.title')} (${formatShortcutForDisplay(shortcut)})`
-    : t('mediaHistory.title');
+    ? `${t('Media History')} (${formatShortcutForDisplay(shortcut)})`
+    : t('Media History');
 
   return (
     <Button
       variant="ghost"
       size="icon-sm"
       className="text-muted-foreground"
-      aria-label={t('mediaHistory.title')}
+      aria-label={t('Media History')}
       title={title}
       onClick={() => useMediaHistoryStore.getState().open()}
     >

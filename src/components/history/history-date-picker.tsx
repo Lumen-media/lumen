@@ -7,7 +7,11 @@ import { RangeDatePicker } from '@/components/ui/range-date-picker';
 import { useTranslation } from '@/lib/i18n';
 import { useMediaHistoryStore } from '@/stores/media-history-store';
 
-const PRESET_DAYS = [7, 30, 90] as const;
+const PRESET_DAYS = [
+  { days: 7, label: 'Last 7 days' },
+  { days: 30, label: 'Last 30 days' },
+  { days: 90, label: 'Last 90 days' },
+] as const;
 
 export function HistoryDatePicker() {
   const { t } = useTranslation();
@@ -24,19 +28,24 @@ export function HistoryDatePicker() {
   return (
     <div className="space-y-2">
       <Label className="text-xs font-medium text-muted-foreground">
-        {t('mediaHistory.dateRange')}
+        {t('Date range')}
       </Label>
       <RangeDatePicker
         date={dateRange}
         onDateChange={setDateRange}
         maxDate={maxDate}
         numberOfMonths={2}
-        placeholder={t('mediaHistory.selectDateRange')}
+        placeholder={t('Select date range')}
       />
       <div className="flex flex-wrap gap-1.5">
-        {PRESET_DAYS.map((days) => (
-          <Button key={days} variant="outline" size="xs" onClick={() => applyPreset(days)}>
-            {t(`mediaHistory.preset.last${days}`)}
+        {PRESET_DAYS.map((preset) => (
+          <Button
+            key={preset.days}
+            variant="outline"
+            size="xs"
+            onClick={() => applyPreset(preset.days)}
+          >
+            {t(preset.label)}
           </Button>
         ))}
       </div>
