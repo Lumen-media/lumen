@@ -536,6 +536,10 @@ fn handle_audio_event(
             let enabled = audio_event.value.map(|value| value != 0.0).unwrap_or(false);
             app.emit("video-loop", enabled).map_err(|e| e.to_string())?;
         }
+        "set_auto_advance" => {
+            let enabled = audio_event.value.map(|value| value != 0.0).unwrap_or(false);
+            app.emit("auto-advance", enabled).map_err(|e| e.to_string())?;
+        }
         "next" => app.emit("next", ()).map_err(|e| e.to_string())?,
         "previous" => app.emit("previous", ()).map_err(|e| e.to_string())?,
         "manual_pause" => {

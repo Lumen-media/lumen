@@ -18,6 +18,7 @@ export interface PlayerSyncPayload {
   state: {
     is_loop: boolean;
     is_muted: boolean;
+    is_auto_advance: boolean;
     volume: number;
   };
   lyric: {

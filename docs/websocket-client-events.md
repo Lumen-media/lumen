@@ -158,6 +158,19 @@ Server treats `value != 0` as enabled.
 }
 ```
 
+### `set_auto_advance`
+
+Server treats `value != 0` as enabled. Toggles the desktop queue's
+auto-advance: when on, the next queue item (or trigger) is loaded and played
+automatically after the current media finishes.
+
+```json
+{
+  "event": "set_auto_advance",
+  "value": 1
+}
+```
+
 ---
 
 ## 3) Media And Sync Events
@@ -328,6 +341,15 @@ Failure reason: `missing_index`.
 ```json
 { "event": "blackout", "request_id": 13, "on": true }
 { "event": "wallpaper", "request_id": 14, "on": false }
+```
+
+### `toggle_screen`
+
+Toggles the desktop's media screen (fullscreen media window): opens it when
+closed, hides it when open.
+
+```json
+{ "event": "toggle_screen", "request_id": 15 }
 ```
 
 Failure frame:

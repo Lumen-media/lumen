@@ -1341,7 +1341,7 @@ fn close_message(code: u16) -> Message {
 pub fn map_event_permission(event: &str) -> Option<&'static str> {
     match event {
         "play_pause" | "stop" | "next" | "previous" | "mute" | "set_volume" | "seek"
-        | "set_loop" | "load_url" | "metadata" | "progress" => Some("player"),
+        | "set_loop" | "set_auto_advance" | "load_url" | "metadata" | "progress" => Some("player"),
         "load_lyric" => Some("lyrics"),
         "subscribe_stream"
         | "unsubscribe_stream"

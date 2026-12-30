@@ -550,6 +550,10 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
       void get().handleToggleScreen();
     });
 
+    const unlistenAutoAdvance = listen<boolean>('auto-advance', (event) => {
+      get().setAutoAdvance(Boolean(event.payload));
+    });
+
     const unlistenDeviceAuthenticated = listen('device_authenticated', () => {
       void broadcastPlayerSync(get);
       void broadcastQueueSync();
@@ -582,6 +586,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
       unlistenRemoteQueueShuffle.then((f) => f());
       unlistenRemoteQueueClear.then((f) => f());
       unlistenToggleScreen.then((f) => f());
+      unlistenAutoAdvance.then((f) => f());
       unlistenDeviceAuthenticated.then((f) => f());
       clearInterval(tickTimer);
     };
@@ -1080,6 +1085,7 @@ async function broadcastPlayerSync(get: () => PlayerStore, action?: string): Pro
       state: {
         is_loop: state.isLoop,
         is_muted: state.isMuted,
+        is_auto_advance: state.autoAdvance,
         volume: state.volume,
       },
       lyric: {

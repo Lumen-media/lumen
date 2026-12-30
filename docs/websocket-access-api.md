@@ -198,6 +198,7 @@ After successful `auth_ok`, external clients may send:
 - `set_volume` (`value: 0..100`)
 - `seek` (`value: seconds`)
 - `set_loop` (`value: 0 or 1`)
+- `set_auto_advance` (`value: 0 or 1`)
 
 ### Media and Lyric
 
@@ -224,6 +225,7 @@ All queue events accept `request_id` and are answered with
 - `slide_goto` (`index`)
 - `blackout` (`on: bool`)
 - `wallpaper` (`on: bool`)
+- `toggle_screen` — toggles the desktop's media screen (fullscreen media window)
 
 All presentation events accept `request_id` and are answered with
 `presentation_op_ok` / `presentation_op_fail` (see below).
@@ -268,13 +270,13 @@ each with reason `no_permission`: `queue_op_fail`, `presentation_op_fail`,
 
 | Permission | Protected Events |
 |---|---|
-| `player` | `play_pause`, `stop`, `next`, `previous`, `mute`, `set_volume`, `seek`, `set_loop`, `load_url`, `metadata`, `progress`, `queue_add`, `queue_remove`, `queue_move`, `queue_jump`, `queue_shuffle`, `queue_clear` |
+| `player` | `play_pause`, `stop`, `next`, `previous`, `mute`, `set_volume`, `seek`, `set_loop`, `set_auto_advance`, `load_url`, `metadata`, `progress`, `queue_add`, `queue_remove`, `queue_move`, `queue_jump`, `queue_shuffle`, `queue_clear` |
 | `lyrics` | `load_lyric` |
 | `bible` | reserved |
 | `media` | reserved |
 | `streaming` | `subscribe_stream`, `unsubscribe_stream`, `webrtc_answer`, `webrtc_ice_candidate`, `mobile_offer` |
 | `chat` | `chat_send`, `chat_file_send`, `chat_history`, `chat_reaction`, `chat_typing`, `chat_read` |
-| `presentation` | `slide_next`, `slide_prev`, `slide_goto`, `blackout`, `wallpaper` |
+| `presentation` | `slide_next`, `slide_prev`, `slide_goto`, `blackout`, `wallpaper`, `toggle_screen` |
 
 ### Queue & Presentation Operation Acks
 
@@ -321,6 +323,7 @@ items and triggers.
 | `slide_goto` | `index` (0-based) |
 | `blackout` | `on` (bool, defaults to `false`) |
 | `wallpaper` | `on` (bool, defaults to `false`) |
+| `toggle_screen` | — |
 
 #### Failure frames
 
@@ -486,6 +489,7 @@ Desktop may push consolidated player state:
   "state": {
     "is_loop": false,
     "is_muted": false,
+    "is_auto_advance": false,
     "volume": 80
   },
   "lyric": {
