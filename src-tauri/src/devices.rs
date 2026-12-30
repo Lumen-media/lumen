@@ -1351,7 +1351,7 @@ pub fn map_event_permission(event: &str) -> Option<&'static str> {
         "chat_send" | "chat_file_send" | "chat_history" | "chat_reaction" | "chat_typing" | "chat_read" => Some("chat"),
         "queue_add" | "queue_remove" | "queue_move" | "queue_jump" | "queue_shuffle"
         | "queue_clear" => Some("player"),
-        "slide_next" | "slide_prev" | "slide_goto" | "blackout" | "wallpaper" => {
+        "slide_next" | "slide_prev" | "slide_goto" | "blackout" | "wallpaper" | "toggle_screen" => {
             Some("presentation")
         }
         _ => None,

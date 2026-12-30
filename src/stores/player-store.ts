@@ -546,6 +546,10 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
         .catch(() => {});
     });
 
+    const unlistenToggleScreen = listen('toggle-screen', () => {
+      void get().handleToggleScreen();
+    });
+
     const unlistenDeviceAuthenticated = listen('device_authenticated', () => {
       void broadcastPlayerSync(get);
       void broadcastQueueSync();
@@ -577,6 +581,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
       unlistenRemoteQueueJump.then((f) => f());
       unlistenRemoteQueueShuffle.then((f) => f());
       unlistenRemoteQueueClear.then((f) => f());
+      unlistenToggleScreen.then((f) => f());
       unlistenDeviceAuthenticated.then((f) => f());
       clearInterval(tickTimer);
     };
