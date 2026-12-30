@@ -546,6 +546,11 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
         .catch(() => {});
     });
 
+    const unlistenDeviceAuthenticated = listen('device_authenticated', () => {
+      void broadcastPlayerSync(get);
+      void broadcastQueueSync();
+    });
+
     const tickTimer = setInterval(() => {
       if (get().isPlaying) {
         void broadcastPlayerTick(get);
@@ -572,6 +577,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
       unlistenRemoteQueueJump.then((f) => f());
       unlistenRemoteQueueShuffle.then((f) => f());
       unlistenRemoteQueueClear.then((f) => f());
+      unlistenDeviceAuthenticated.then((f) => f());
       clearInterval(tickTimer);
     };
   },
@@ -852,7 +858,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
       currentFilePath: source,
       currentLyricSlideIndex: 0,
       currentLyricTotalSlides: 0,
-      localTime: seekTime > 0 ? seekTime : 0,
+      localTime: Math.max(seekTime, 0),
       localDuration: seekTime > 0 ? get().localDuration : 0,
     });
 
@@ -861,8 +867,6 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     saveSetting('last_time', '0').catch(() => {});
     void broadcastPlayerSync(get, 'load_url');
 
-    // Record in history
-    // Business rule: themes are explicitly excluded from history tracking
     const mediaType: 'video' | 'audio' = isVideo ? 'video' : 'audio';
     const isHttpSource = /^https?:\/\//i.test(source);
     mediaHistoryRecord = {
@@ -928,7 +932,6 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     await win.setFullscreen(true);
     set({ isScreenOpen: true });
 
-    // Record in history
     void historyService
       .recordHistory({
         mediaType: 'image',
