@@ -15,6 +15,7 @@ mod filescan;
 mod locales;
 mod lyrics;
 mod media;
+mod media_list;
 mod metadata;
 mod module_runtime;
 mod paths;
