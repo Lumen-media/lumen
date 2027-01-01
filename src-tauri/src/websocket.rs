@@ -16,10 +16,14 @@
 use crate::chat::ChatState;
 use crate::chat::store::{self, ChatMessage, decode_base64, validate_message_text};
 use crate::devices::{
-    AuthPayload, DeviceState, RegisterPayload, auth_fail_message, authenticate_device,
-    deactivate_device_registration, device_deactivated_message, is_permission_allowed,
-    is_remote_access_enabled, map_event_permission, op_fail_message, op_ok_message,
-    permission_denied_message, register_device, remove_session, touch_session,
+    AuthPayload, DeviceState, RegisterPayload, WebSocketSession, auth_fail_message,
+    authenticate_device, deactivate_device_registration, device_deactivated_message,
+    is_permission_allowed, is_remote_access_enabled, map_event_permission, op_fail_message,
+    op_ok_message, permission_denied_message, register_device, remove_session, touch_session,
+};
+use crate::media::MediaStore;
+use crate::media_list::{
+    ListMediaFailResponse, ListMediaRequest, ListMediaResultResponse, list_media_paginated,
 };
 use crate::streaming::{
     StreamErrorPayload, WebRtcIceCandidatePayload, add_webrtc_ice_candidate, handle_mobile_offer,
@@ -165,6 +169,18 @@ async fn handle_internal_connection(
                                     &app,
                                     &sender,
                                     "internal",
+                                    event_name,
+                                    &value,
+                                )
+                                .await?
+                                {
+                                    continue;
+                                }
+
+                                if handle_list_media_event(
+                                    &app,
+                                    &sender,
+                                    None,
                                     event_name,
                                     &value,
                                 )
@@ -423,6 +439,18 @@ async fn handle_external_connection(
                     &app,
                     &sender,
                     &session.device_id,
+                    event_name,
+                    &value,
+                )
+                .await?
+                {
+                    continue;
+                }
+
+                if handle_list_media_event(
+                    &app,
+                    &sender,
+                    Some(&session),
                     event_name,
                     &value,
                 )
@@ -1365,4 +1393,69 @@ async fn handle_presentation_event(
         }
         _ => Ok(false),
     }
+}
+
+/// Builds the `list_media_fail` frame carrying a machine-readable `reason`.
+fn list_media_fail_message(request_id: &Value, reason: &'static str) -> Result<Message, String> {
+    json_message(&ListMediaFailResponse {
+        event: "list_media_fail",
+        request_id: request_id.clone(),
+        reason,
+    })
+}
+
+/// Handles a `list_media` event, returning `true` when it was recognised.
+///
+/// `session` is `Some` for authenticated external devices, which are checked
+/// against the granular per-type permission model (`lyrics` requires the
+/// `lyrics` or `media` permission, every other type requires `media`);
+/// `None` marks a trusted internal (loopback) connection, which skips the
+/// check. Replies with `list_media_result` carrying the paginated page or
+/// `list_media_fail` echoing the client's `request_id`.
+async fn handle_list_media_event(
+    app: &AppHandle,
+    sender: &mpsc::UnboundedSender<Message>,
+    session: Option<&WebSocketSession>,
+    event_name: &str,
+    value: &Value,
+) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
+    if event_name != "list_media" {
+        return Ok(false);
+    }
+
+    let request_id = request_id_of(value).clone();
+
+    let request = match ListMediaRequest::from_value(value) {
+        Some(request) => request,
+        None => {
+            let _ = sender.send(list_media_fail_message(&request_id, "invalid_type")?);
+            return Ok(true);
+        }
+    };
+
+    let permitted = match session {
+        Some(session) => request.media_type.is_permitted(&session.permissions),
+        None => true,
+    };
+    if !permitted {
+        let _ = sender.send(list_media_fail_message(&request_id, "no_permission")?);
+        return Ok(true);
+    }
+
+    let media_store = app.state::<MediaStore>();
+    match list_media_paginated(&media_store, &request).await {
+        Ok(page) => {
+            let _ = sender.send(json_message(&ListMediaResultResponse {
+                event: "list_media_result",
+                request_id,
+                media_type: request.media_type.as_str(),
+                page,
+            })?);
+        }
+        Err(_) => {
+            let _ = sender.send(list_media_fail_message(&request_id, "db_error")?);
+        }
+    }
+
+    Ok(true)
 }

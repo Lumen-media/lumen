@@ -279,6 +279,14 @@ pub struct MediaStore {
     conn: Mutex<Connection>,
 }
 
+impl MediaStore {
+    /// Locks the SQLite connection so crate-internal modules (e.g. the
+    /// WebSocket media listing) can run queries through the shared store.
+    pub(crate) async fn lock_conn(&self) -> tokio::sync::MutexGuard<'_, Connection> {
+        self.conn.lock().await
+    }
+}
+
 /// Creates the media store, opens the SQLite database, runs bootstrap SQL,
 /// and ensures schema columns/indexes exist.
 ///
@@ -496,7 +504,7 @@ fn insert_media_file(conn: &Connection, file: &MediaFileInput, media_type: &str)
     Ok(())
 }
 
-fn escape_like(input: &str) -> String {
+pub(crate) fn escape_like(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     for ch in input.chars() {
         match ch {
