@@ -23,7 +23,8 @@ use crate::devices::{
 };
 use crate::media::MediaStore;
 use crate::media_list::{
-    ListMediaFailResponse, ListMediaRequest, ListMediaResultResponse, list_media_paginated,
+    ListMediaFailResponse, ListMediaFoldersResultResponse, ListMediaRequest,
+    ListMediaResultResponse, count_media_folders, list_media_paginated, query_media_folders,
 };
 use crate::streaming::{
     StreamErrorPayload, WebRtcIceCandidatePayload, add_webrtc_ice_candidate, handle_mobile_offer,
@@ -178,6 +179,18 @@ async fn handle_internal_connection(
                                 }
 
                                 if handle_list_media_event(
+                                    &app,
+                                    &sender,
+                                    None,
+                                    event_name,
+                                    &value,
+                                )
+                                .await?
+                                {
+                                    continue;
+                                }
+
+                                if handle_list_media_folders_event(
                                     &app,
                                     &sender,
                                     None,
@@ -448,6 +461,18 @@ async fn handle_external_connection(
                 }
 
                 if handle_list_media_event(
+                    &app,
+                    &sender,
+                    Some(&session),
+                    event_name,
+                    &value,
+                )
+                .await?
+                {
+                    continue;
+                }
+
+                if handle_list_media_folders_event(
                     &app,
                     &sender,
                     Some(&session),
@@ -1393,6 +1418,88 @@ async fn handle_presentation_event(
         }
         _ => Ok(false),
     }
+}
+
+/// Handles a `list_media_folders` event, returning `true` when it was recognised.
+///
+/// The event body must contain `event`, `request_id`, and `type`.
+/// - `type` must be one of the eight valid media types (validated the same way as
+///   `list_media`).
+/// - Permission check: **always requires `media` permission** for external devices;
+///   internal loopback sessions are trusted.
+///   *Note:* `lyrics` permission does not grant folder visibility — lyrics folders
+///   are flat by design with no subfolders. This means devices with only `lyrics`
+///   permission will receive `no_permission`.
+///
+/// On success, sends `list_media_folders_result` with the same `request_id`,
+/// `type`, `total`, and `items[]`. Each item is a folder with `folder: ""` as a
+/// sentinel (`path === name`) so the client knows to open it via `list_media`
+/// with `folder: <item.name>`.
+///
+/// On error (invalid type, no permission, or DB failure), sends `list_media_fail`
+/// echoing the client's `request_id`.
+async fn handle_list_media_folders_event(
+    app: &AppHandle,
+    sender: &mpsc::UnboundedSender<Message>,
+    session: Option<&WebSocketSession>,
+    event_name: &str,
+    value: &Value,
+) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
+    if event_name != "list_media_folders" {
+        return Ok(false);
+    }
+
+    let request_id = request_id_of(value).clone();
+
+    // Parse and validate the `type` field using the same enum/parser as list_media
+    let type_str = value
+        .get("type")
+        .and_then(Value::as_str)
+        .ok_or("missing type")?;
+    let media_type = match crate::media_list::MediaListType::parse(type_str) {
+        Some(tt) => tt,
+        None => {
+            let _ = sender.send(list_media_fail_message(&request_id, "invalid_type")?);
+            return Ok(true);
+        }
+    };
+
+    // Permission check: always requires `media` permission for external devices;
+    // internal loopback sessions are trusted. Note: unlike `list_media`, the
+    // `lyrics` permission does not grant folder listing.
+    let permitted = match session {
+        Some(session) => session.permissions.media,
+        None => true,
+    };
+    if !permitted {
+        let _ = sender.send(list_media_fail_message(&request_id, "no_permission")?);
+        return Ok(true);
+    }
+
+    // Query folders from the database
+    let store = app.state::<MediaStore>();
+    let items = query_media_folders(&store, media_type.as_str())
+        .await
+        .inspect_err(|_| {
+            let _ = sender.send(list_media_fail_message(&request_id, "db_error").expect("fail message"));
+        })?;
+
+    // Count total using the count function
+    let total = count_media_folders(&store, media_type.as_str())
+        .await
+        .inspect_err(|_| {
+            let _ = sender.send(list_media_fail_message(&request_id, "db_error").expect("fail message"));
+        })?;
+
+    let _ = sender.send(json_message(&ListMediaFoldersResultResponse {
+        event: "list_media_folders_result",
+        request_id,
+        media_type: media_type.as_str(),
+        total,
+        items,
+    })?);
+
+    Ok(true)
 }
 
 /// Builds the `list_media_fail` frame carrying a machine-readable `reason`.

@@ -205,6 +205,25 @@ pub struct ListMediaFailResponse {
     pub reason: &'static str,
 }
 
+/// `list_media_folders_result` frame carrying the direct subfolders of a media
+/// type. Every item reuses [`MediaListItem`] with the `folder: ""` sentinel
+/// (and `path == name`) so clients can render folders with the same component
+/// they use for files.
+#[derive(Serialize)]
+pub struct ListMediaFoldersResultResponse {
+    /// Always `"list_media_folders_result"`.
+    pub event: &'static str,
+    /// Correlation id echoed verbatim from the request (`null` when omitted).
+    pub request_id: Value,
+    /// Requested media type.
+    #[serde(rename = "type")]
+    pub media_type: &'static str,
+    /// Number of distinct direct subfolders.
+    pub total: i64,
+    /// Folder entries (one per distinct direct subfolder).
+    pub items: Vec<MediaListItem>,
+}
+
 /// Runs the paginated listing for a validated request.
 ///
 /// Builds a `WHERE` clause from the media type (always), an optional exact
@@ -290,6 +309,67 @@ fn query_items(
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| e.to_string())?;
     Ok(rows)
+}
+
+/// Query all direct subfolders (one level only) for a given media type.
+/// Each distinct folder is returned exactly once, even when many files share it.
+/// The result uses the `MediaListItem` shape with `folder: ""` as a sentinel
+/// so the client can distinguish folder items from file items (where `folder`
+/// would contain a non-empty subpath).
+///
+/// SQL pattern (adapted from `media_list_folder` in `media.rs`):
+///   SELECT DISTINCT folder AS name, folder AS path, 0 AS size, 0 AS modified_at,
+///          '' AS extension, media_type, NULL AS duration, NULL AS artist,
+///          '' AS folder, NULL AS thumbnail_path, NULL AS download_status,
+///          NULL AS original_url, NULL AS content, 0 AS id
+///   FROM media_files
+///   WHERE media_type = ?1
+///     AND folder <> ''       -- exclude root-level files (folder='')
+///     AND folder NOT LIKE '%/%' -- only direct children (no '/' in path)
+///   ORDER BY folder COLLATE NOCASE
+pub async fn query_media_folders(
+    store: &MediaStore,
+    media_type: &str,
+) -> Result<Vec<MediaListItem>, String> {
+    let conn = store.lock_conn().await;
+    let folder_sql = "SELECT DISTINCT folder AS name, folder AS path, 0 AS size, 0 AS modified_at,
+         '' AS extension, media_type, NULL AS duration, NULL AS artist,
+         '' AS folder, NULL AS thumbnail_path, NULL AS download_status,
+         NULL AS original_url, NULL AS content, 0 AS id
+         FROM media_files
+         WHERE media_type = ?1
+           AND folder <> ''
+           AND folder NOT LIKE '%/%'
+         ORDER BY folder COLLATE NOCASE";
+    let mut stmt = conn.prepare(folder_sql).map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map(rusqlite::params_from_iter([rusqlite::types::Value::Text(
+            media_type.to_string(),
+        )]), item_from_row)
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+    Ok(rows)
+}
+
+/// Counts all distinct direct subfolders (one level only) for a given media type.
+/// Uses the same filtering as `query_media_folders`, so `total` always equals
+/// `items.len()` for a full (unpaginated) result.
+pub async fn count_media_folders(
+    store: &MediaStore,
+    media_type: &str,
+) -> Result<i64, String> {
+    let conn = store.lock_conn().await;
+    let count_sql = "SELECT COUNT(DISTINCT folder) FROM media_files
+         WHERE media_type = ?1
+           AND folder <> ''
+           AND folder NOT LIKE '%/%'";
+    let count = conn
+        .query_row(count_sql, rusqlite::params_from_iter([rusqlite::types::Value::Text(
+            media_type.to_string(),
+        )]), |row| row.get(0))
+        .map_err(|e| e.to_string())?;
+    Ok(count)
 }
 
 fn item_from_row(row: &Row<'_>) -> rusqlite::Result<MediaListItem> {
